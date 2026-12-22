@@ -1,0 +1,8 @@
+# İsteğe bağlı tarayıcı gösterimi: yalnız proxy, yalnız 127.0.0.1 üzerinde.
+#   ./scripts/up.sh --browser
+# Tarayıcıda: https://portal.<GROUP_ID>.test:8443  (/etc/hosts → 127.0.0.1 ve
+# runtime/trust/caddy-root.crt'yi tarayıcıya güvenilir CA olarak ekleyin)
+services:
+  proxy:
+    ports:
+      - "127.0.0.1:${BROWSER_PORT:-8443}:443"

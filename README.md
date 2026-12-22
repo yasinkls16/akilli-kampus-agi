@@ -2,33 +2,121 @@
 
 Bu depo, Bilgisayar Ağları dersi (2026-2027) proje çalışması kapsamında tek bir Linux makinesi üzerinde kurulan **Akıllı Kampüs Ağı** laboratuvar ortamını barındırır.
 
+- Mimari, ağ topolojisi, IP planı, erişim matrisi ve tasarım kararları: **[docs/architecture.md](docs/architecture.md)**
+
 ## Amaç
 
-Kampüs web hizmeti (ters vekil + iki web uygulaması örneği) ve IoT sensör iletişimi (MQTT + TLS) bileşenlerini birbirinden yalıtılmış **üç Docker ağı** (`users`, `devices`, `backend`) üzerinde çalıştırmak; ağ erişim kurallarını, protokol güvenliğini, ağ bozulma profilleri altındaki davranışı ve yedeklilik (failover) mekanizmasını kanıtlarla doğrulamaktır.
+Kampüs web hizmeti (Caddy ters vekil + iki web uygulaması örneği) ve IoT sensör iletişimi (Mosquitto MQTT 5 + TLS) bileşenlerini birbirinden yalıtılmış **üç Docker ağı** (`users`, `devices`, `backend`) üzerinde çalıştırmak; ağ erişim kurallarını, protokol güvenliğini, ağ bozulma profilleri altındaki davranışı ve yedeklilik (failover) mekanizmasını kanıtlarla doğrulamaktır.
 
 ## Sistem Gereksinimleri
 
 | Bileşen | Gereksinim |
 |---|---|
-| İşletim sistemi | Linux veya Linux sanal makinesi (Windows/macOS için Ubuntu 24.04 LTS VM önerilir) |
-| Konteyner motoru | Docker Engine 24+ ve Docker Compose v2 eklentisi (`docker compose`) |
-| Temel araçlar | `bash`, `openssl` |
+| İşletim sistemi | Linux veya Linux sanal makinesi (Windows/macOS için Ubuntu Server 24.04 LTS VM önerilir) |
+| Konteyner motoru | Docker Engine 24+ ve Docker Compose v2.20+ eklentisi (`docker compose`) |
+| Temel araçlar | `bash`, `openssl`, `awk` |
 | Önerilen kaynak | 4 vCPU, 6 GB RAM, 20 GB boş disk alanı |
+| İnternet | Yalnız ilk imaj indirme ve derleme sırasında |
 
-> **Not:** Windows/macOS üzerinde çalışırken projeyi paylaşılan klasör (vboxsf/hgfs) yerine doğrudan Linux sanal makinesinin kendi dosya sistemine klonlayın.
+### Windows / macOS: Linux Sanal Makinesi Hazırlığı
+
+1. VirtualBox veya VMware ile Ubuntu Server 24.04 LTS kurun (4 vCPU, 6 GB RAM, 25 GB disk).
+2. Resmî depodan Docker Engine ve Compose eklentisini kurun, ardından kullanıcınızı `docker` grubuna ekleyin:
+
+   ```bash
+   sudo usermod -aG docker "$USER" && newgrp docker
+   sudo apt install -y openssl
+   ```
+
+3. Depoyu paylaşılan klasör (`vboxsf`/`hgfs`) yerine doğrudan **VM'in kendi dosya sistemine** klonlayın (paylaşılan klasörlerde dosya sahipliği ve izinleri değiştirilemediği için sır dosyaları ve çalıştırma izinleri sorun çıkarır).
+4. Windows üzerinden kopyalanan dosyalarda çalıştırma izni kaybolduysa bir kez verin:
+
+   ```bash
+   chmod +x scripts/*.sh scripts/tests/*.sh
+   ```
+
+## Hızlı Başlangıç (Görev 1 ve 2)
+
+```bash
+./scripts/up.sh                  # ilk çalıştırmada .env oluşturur ve GROUP_ID ayarlamanızı ister
+nano .env                        # GROUP_ID=g07 gibi kendi grup numaranızı yazın
+./scripts/up.sh                  # yapılandırma kontrolü, derleme, başlatma ve Caddy kök CA aktarımı
+./scripts/versions.sh            # Görev 1 kanıtı → evidence/versions.txt
+./scripts/netinfo.sh             # Görev 2 ağ inceleme ve IP planı → evidence/network/
+./scripts/tests/03_isolation.sh  # Görev 2 erişim yalıtımı ve ip_forward=0 testleri → evidence/tests/
+```
+
+`scripts/up.sh` yapılandırma dosyasını (`docker compose config --quiet`) doğrular, varsa yerel hazırlık betiğini çağırır (yoksa `.env.example` dosyasından `.env` üretip `HOST_UID`/`HOST_GID` değerlerini doldurur), servisleri sağlık kontrolleri tamamlanana kadar bekleyerek başlatır ve Caddy yerel kök CA sertifikasını (yalnız sertifika) `runtime/trust/caddy-root.crt` yoluna kopyalar.
+
+Temiz kurulum doğrulaması:
+
+```bash
+./scripts/clean.sh --all && ./scripts/up.sh
+```
+
+> **Not:** Bu dal (`feat/kurulum-ag-yalitimi`) Görev 1 ve 2 kapsamındaki temel altyapı, 3 izole ağ, yaşam döngüsü betikleri, ağ inceleme ve erişim yalıtımı testlerini içerir. Web (`config/caddy/`, `src/app/`), IoT/MQTT (`config/mosquitto/`, `src/iot/`, yerel PKI hazırlığı) ve ölçüm/analiz modülleri aşağıdaki yol haritasına göre sonraki özellik dallarında eklenecektir.
+
+## Komutlar (Görev 1 ve 2)
+
+| Komut | Görev | Ne yapar |
+|---|---|---|
+| `./scripts/up.sh [--browser]` | 1 | Ortam kontrolü, derleme ve başlatma (`--browser`: `proxy` yalnız `127.0.0.1:8443` üzerinde açılır) |
+| `./scripts/down.sh` | 1 | Servisleri durdurur; Caddy CA hacmi, yerel sırlar ve sonuçlar korunur |
+| `./scripts/clean.sh [--all]` | 1 | Konteyner, ağ ve hacimleri siler; `--all` ayrıca `runtime/` ve yerel imajları temizler (`evidence/` ve `results/` korunur) |
+| `./scripts/pin-digests.sh` | 1 | `.env` içindeki imaj etiketlerini yerel `@sha256` digest değerleriyle sabitler |
+| `./scripts/versions.sh` | 1 | Ana makine, Docker, Compose ve imaj sürüm bilgilerini `evidence/versions.txt` dosyasına kaydeder |
+| `./scripts/netinfo.sh` | 2 | Docker ağ inceleme çıktıları, konteyner `ip addr`/`ip route` dökümleri, `ip_forward` kontrolü ve IP planı → `evidence/network/` |
+| `./scripts/tests/03_isolation.sh` | 2 | Hedefler ayaktayken segmentler arası doğrudan erişim yasaklarını ve `proxy`/`broker` için `ip_forward=0` kuralını doğrular |
+
+## Dosya Yapısı (Bu Dalda Mevcut Dosyalar)
+
+```text
+compose.yaml                  servisler, üç izole ağ (users, devices, backend), hacimler ve sır tanımları
+compose.browser.yaml          isteğe bağlı tarayıcı erişimi (yalnız proxy → 127.0.0.1:8443)
+.env.example                  örnek ortam değişkenleri (.env depoya eklenmez)
+.gitignore                    sırlar, anahtarlar ve yerel çıktılar için hariç tutma kuralları
+.gitattributes                metin ve kabuk betikleri için LF satır sonu kuralları
+README.md                     proje özeti, kurulum, komutlar ve sorun giderme
+docs/architecture.md          ağ topolojisi, IP planı, erişim matrisi ve tasarım kararları
+src/client/Dockerfile         test istemcisi imajı (curl, dig, nc, tcpdump, tshark, iproute2, openssl)
+scripts/lib.sh                ortak kabuk yardımcıları, ağ/IP değişkenleri ve test çıktı çerçevesi
+scripts/up.sh                 yapılandırma kontrolü, servis başlatma ve Caddy kök CA dışa aktarımı
+scripts/down.sh               servisleri durdurma (hacimler ve sonuçlar korunur)
+scripts/clean.sh              hacim ve isteğe bağlı runtime/imaj temizliği
+scripts/pin-digests.sh        .env imajlarını @sha256 digest ile sabitleme
+scripts/versions.sh           sürüm ve ortam kanıtı → evidence/versions.txt
+scripts/netinfo.sh            ağ inceleme ve IP planı → evidence/network/
+scripts/tests/03_isolation.sh ağ yalıtımı ve yönlendirici olmama testi → evidence/tests/
+evidence/                     sürüm, ağ inceleme ve test kanıtları (.gitkeep)
+results/raw/                  ham ölçüm verileri dizini (.gitkeep)
+results/figures/              grafikler dizini (.gitkeep)
+runtime/                      YEREL üretilen güven sertifikaları ve sırlar (.gitignore ile hariç)
+```
 
 ## Ekip İş Bölümü ve Yol Haritası
 
-Proje modülleri 5 parçalık iş bölümüyle geliştirilmektedir:
+Proje modülleri 5 parçalık iş bölümüyle ayrı özellik dallarında geliştirilir ve inceleme sonrası Pull Request (PR) ile `main` dalına birleştirilir:
 
-1. **Kurulum ve Ağ Yalıtımı (Görev 1–2):** Docker Compose altyapısı, üç izole ağ (`users`, `devices`, `backend`), yaşam döngüsü betikleri, ağ inceleme ve erişim yalıtımı doğrulamaları, mimari dokümantasyon.
-2. **Web Hizmeti, TLS ve DNS/Trafik Analizi (Görev 3–4):** Ters vekil (Caddy) ile HTTPS sonlandırma ve yük dağıtımı, iki web uygulaması örneği (`app1`, `app2`), gömülü DNS çözümleme ve trafik yakalama (PCAP) doğrulamaları.
-3. **IoT / MQTT Güvenliği ve Yerel PKI (Görev 5):** Yerel CA ve sertifika/parola üretimi, Mosquitto TLS ve ACL yapılandırması, sensör ve veri toplayıcı servisleri ile erişim/güvenlik testleri.
-4. **Ağ Koşullandırma, Deneyler ve Analiz (Görev 6–8):** `tc netem` bozulma profilleri (P0/P1/P2), HTTP, MQTT ve servis kesintisi (failover) deneyleri ile otomatik özet ve grafik üretimi.
-5. **Raporlama, Kabul Kontrolü ve Teslim (Görev 9–10):** Hipotez değerlendirmesi, teknik rapor hazırlığı, uçtan uca kabul kontrolleri ve teslim paketi.
+1. **Kurulum ve Ağ Yalıtımı (Görev 1–2 — bu dal):** Docker Compose altyapısı, üç izole ağ (`users`, `devices`, `backend`), yaşam döngüsü betikleri, ağ inceleme ve erişim yalıtımı doğrulamaları, mimari dokümantasyon.
+2. **Web Hizmeti, TLS ve DNS/Trafik Analizi (Görev 3–4 — planlanan):** Ters vekil (Caddy) yapılandırması ile HTTPS sonlandırma ve yük dağıtımı, iki web uygulaması örneği (`app1`, `app2`), gömülü DNS çözümleme ve trafik yakalama (PCAP) doğrulamaları.
+3. **IoT / MQTT Güvenliği ve Yerel PKI (Görev 5 — planlanan):** Yerel CA ve sertifika/parola üretimi, Mosquitto TLS ve ACL yapılandırması, sensör ve veri toplayıcı servisleri ile erişim/güvenlik testleri.
+4. **Ağ Koşullandırma, Deneyler ve Analiz (Görev 6–8 — planlanan):** `tc netem` bozulma profilleri (P0/P1/P2), HTTP, MQTT ve servis kesintisi (failover) deneyleri ile otomatik özet ve grafik üretimi.
+5. **Raporlama, Kabul Kontrolü ve Teslim (Görev 9–10 — planlanan):** Hipotez değerlendirmesi, teknik rapor hazırlığı, uçtan uca kabul kontrolleri ve teslim paketi.
 
-## Geliştirme Akışı ve Güvenlik
+## Sorun Giderme
 
-- Her modül ayrı bir özellik dalında (`feat/...`) geliştirilir ve inceleme sonrası Pull Request (PR) ile `main` dalına birleştirilir.
-- `.env` ve `runtime/` altında yerelde üretilen parolalar, özel anahtarlar ve sertifikalar `.gitignore` kapsamındadır; depoya **asla** eklenmez.
-- Ortam değişkenleri şablonu için `.env.example` dosyasını inceleyin.
+| Belirti | Neden / Çözüm |
+|---|---|
+| `Permission denied: ./scripts/up.sh` | Çalıştırma izni eksik: `chmod +x scripts/*.sh scripts/tests/*.sh` |
+| `$'\r': command not found` | Dosyalar Windows ortamında CRLF satır sonuna dönmüş: `sed -i 's/\r$//' scripts/*.sh scripts/tests/*.sh` |
+| `Pool overlaps with other one on this address space` | Mevcut Docker/VPN alt ağıyla çakışma var: `.env` içindeki `NET_USERS_PREFIX`, `NET_DEVICES_PREFIX` ve `NET_BACKEND_PREFIX` değerlerini değiştirip gerekçeyi rapora yazın |
+| `permission denied while trying to connect to the Docker daemon socket` | Kullanıcı `docker` grubunda değil: `sudo usermod -aG docker "$USER" && newgrp docker` |
+| Paylaşılan klasörde (`vboxsf`/`hgfs`) izin veya sahiplik hatası | Windows/macOS paylaşılan klasörleri Linux izinlerini desteklemez; projeyi Linux VM'in kendi diskine klonlayıp çalıştırın |
+
+## Güvenlik Notları
+
+- Gerçek parola, özel anahtar veya kişisel veri depoda yer almaz; `.env` ve `runtime/` dizini `.gitignore` ile sürüm kontrolü dışında tutulur.
+- İstemci konteynerlerine yalnız güven çapası olan CA **sertifikaları** (`/trust:ro`, ör. `runtime/trust/caddy-root.crt`) salt-okunur bağlanır; Caddy kök anahtarı `caddy_data` hacminde kalır ve özel anahtarlar istemcilere kopyalanmaz.
+- Uygulama sunucuları ve broker ana makineye port yayınlamaz; tarayıcı gösterimi gerektiğinde `compose.browser.yaml` yalnız `proxy` servisini `127.0.0.1:8443` adresinde açar.
+- `backend` ağı `internal: true` olarak tanımlıdır ve çok ağlı `proxy` ile `broker` konteynerlerinde `net.ipv4.ip_forward=0` zorunludur.
+- `NET_ADMIN` yetkisi asgari yetki ilkesiyle yalnız deney bileşenlerine (`client1`, `sensor1`, `sensor2`) verilir; `client2` yetkisiz kontrol istemcisidir.
