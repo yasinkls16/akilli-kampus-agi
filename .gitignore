@@ -1,0 +1,7 @@
+# Yerelde üretilen sırlar ve sertifikalar — TESLİM EDİLMEZ
+.env
+runtime/
+# TLS oturum anahtarları (Wireshark çözümü için yerelde tutulur)
+evidence/pcap/*.keylog
+__pycache__/
+*.pyc

@@ -1,0 +1,6 @@
+# Betikler Linux'ta çalışır: satır sonları her zaman LF kalmalı (Windows'ta CRLF'ye dönmesin)
+* text=auto eol=lf
+*.pcap binary
+*.png binary
+*.pdf binary
+*.zip binary
