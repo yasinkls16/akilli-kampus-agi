@@ -1,0 +1,270 @@
+# =====================================================================
+#  Akıllı Kampüs Ağı — Bilgisayar Ağları Projesi 2026-2027
+#  Başlatma (tek komut):  ./scripts/up.sh        Ayrıntılar: README.md
+#
+#  Kurallar:
+#   * Her servisin ağ üyeliği açıkça tanımlıdır; ortak "default" ağ YOKTUR.
+#   * backend ağı internal: true — dışarıya ve ana makine ağ geçidine rota yok.
+#   * Hiçbir servis ana makineye port yayınlamaz (tarayıcı için isteğe bağlı
+#     compose.browser.yaml yalnız proxy'yi 127.0.0.1'e açar).
+#   * proxy ve broker çok ağlıdır ama IP yönlendiricisi DEĞİLDİR (ip_forward=0).
+#   * NET_ADMIN yalnız deney bileşenlerinde: client1, sensor1, sensor2 (tc netem).
+# =====================================================================
+name: smartcampus
+
+# ---------------------------------------------------------------- şablonlar
+x-py-build-args: &py-build-args
+  PYTHON_IMAGE: ${PYTHON_IMAGE:?PYTHON_IMAGE .env içinde tanımlı olmalı}
+
+x-app: &app
+  build:
+    context: ./src/app
+    args: *py-build-args
+  image: smartcampus/app:1.0
+  init: true
+  restart: unless-stopped
+  stop_grace_period: 3s
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request as u,sys; sys.exit(0 if u.urlopen('http://127.0.0.1:8080/health',timeout=2).status==200 else 1)"]
+    interval: 5s
+    timeout: 3s
+    retries: 6
+
+x-iot-env: &iot-env
+  GROUP_ID: ${GROUP_ID:?GROUP_ID .env içinde tanımlı olmalı}
+  MQTT_HOST: broker
+  MQTT_PORT: "8883"
+  MQTT_CA_FILE: /trust/mqtt-ca.crt
+  TZ: Europe/Istanbul
+
+x-iot: &iot
+  build:
+    context: ./src/iot
+    args: *py-build-args
+  image: smartcampus/iot:1.0
+  user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+  init: true
+  restart: unless-stopped
+  stop_grace_period: 5s
+
+x-client: &client
+  build:
+    context: ./src/client
+    args: *py-build-args
+  image: smartcampus/client:1.0
+  init: true
+  restart: unless-stopped
+  command: ["sleep", "infinity"]
+  environment:
+    GROUP_ID: ${GROUP_ID:?}
+    PORTAL_HOST: portal.${GROUP_ID}.test
+  volumes:
+    - ./runtime/trust:/trust:ro      # yalnız CA SERTİFİKALARI (özel anahtar yok)
+    - ./evidence:/evidence           # PCAP ve test çıktıları
+    - ./results/raw:/results         # ölçüm ham verileri (Görev 6)
+  depends_on:
+    proxy:
+      condition: service_healthy
+
+# ----------------------------------------------------------------- servisler
+services:
+
+  # ---------- users + backend: HTTPS sonlandırma ve yük dağıtımı ----------
+  proxy:
+    image: ${CADDY_IMAGE:?CADDY_IMAGE .env içinde tanımlı olmalı}
+    restart: unless-stopped
+    environment:
+      GROUP_ID: ${GROUP_ID:?}
+    volumes:
+      - ./config/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data             # Caddy yerel CA'sı (kök anahtar burada kalır)
+      - caddy_config:/config
+    sysctls:
+      net.ipv4.ip_forward: "0"       # çok ağlı ama yönlendirici değil
+    networks:
+      users:
+        ipv4_address: ${NET_USERS_PREFIX:?}.10
+        aliases:
+          - portal.${GROUP_ID}.test
+      backend:
+        ipv4_address: ${NET_BACKEND_PREFIX:?}.10
+    depends_on:
+      app1:
+        condition: service_healthy
+      app2:
+        condition: service_healthy
+    healthcheck:
+      # Yönetim API'si yalnız konteynerin loopback'inde dinler
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  # ---------- backend: iki web örneği ----------
+  app1:
+    <<: *app
+    environment:
+      INSTANCE_ID: app1
+      PORT: "8080"
+    networks:
+      backend:
+        ipv4_address: ${NET_BACKEND_PREFIX:?}.11
+
+  app2:
+    <<: *app
+    environment:
+      INSTANCE_ID: app2
+      PORT: "8080"
+    networks:
+      backend:
+        ipv4_address: ${NET_BACKEND_PREFIX:?}.12
+
+  # ---------- devices + backend: MQTT broker ----------
+  broker:
+    image: ${MOSQUITTO_IMAGE:?MOSQUITTO_IMAGE .env içinde tanımlı olmalı}
+    restart: unless-stopped
+    volumes:
+      - ./config/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./runtime/broker:/mosquitto/secure:ro   # passwd, acl, broker.crt/key, ca.crt
+    sysctls:
+      net.ipv4.ip_forward: "0"       # çok ağlı ama yönlendirici değil
+    networks:
+      devices:
+        ipv4_address: ${NET_DEVICES_PREFIX:?}.10
+      backend:
+        ipv4_address: ${NET_BACKEND_PREFIX:?}.20
+
+  # ---------- backend: MQTT → CSV ----------
+  collector:
+    <<: *iot
+    command: ["python", "-u", "collector.py"]
+    environment:
+      <<: *iot-env
+      MQTT_USER: collector
+      MQTT_PASSWORD_FILE: /run/secrets/collector_mqtt_password
+      SUB_QOS: "1"                   # abonelik QoS ≥ yayın QoS (0 ve 1)
+      COLLECTOR_OUT: /data/mqtt_messages.csv
+    secrets:
+      - collector_mqtt_password
+    volumes:
+      - ./runtime/trust:/trust:ro
+      - ./results/raw:/data
+    networks:
+      backend:
+        ipv4_address: ${NET_BACKEND_PREFIX:?}.30
+    depends_on:
+      broker:
+        condition: service_started
+    healthcheck:
+      # Yalnız abonelik SUBACK ile onaylandıktan sonra sağlıklı → sensörler ondan sonra başlar
+      test: ["CMD", "test", "-f", "/tmp/collector.subscribed"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  # ---------- devices: sentetik sensörler ----------
+  sensor1:
+    <<: *iot
+    command: ["python", "-u", "sensor.py"]
+    cap_add: [NET_ADMIN]             # yalnız tc netem için (Görev 7)
+    environment:
+      <<: *iot-env
+      SENSOR_ID: sensor1
+      MQTT_USER: sensor1
+      MQTT_PASSWORD_FILE: /run/secrets/sensor1_mqtt_password
+      SENSOR_PROFILE: passive        # Sera A — pasif havalandırma
+      SENSOR_SEED: "101"
+      SENSOR_QOS: "1"
+      SENSOR_AUTOSTART: ${SENSOR_AUTOSTART:-1}
+      SENSOR_PERIOD_S: ${SENSOR_PERIOD_S:-600}
+    secrets:
+      - sensor1_mqtt_password
+    volumes:
+      - ./runtime/trust:/trust:ro
+    networks:
+      devices:
+        ipv4_address: ${NET_DEVICES_PREFIX:?}.21
+    depends_on:
+      broker:
+        condition: service_started
+      collector:
+        condition: service_healthy   # collector yayıncılardan önce abone olur
+
+  sensor2:
+    <<: *iot
+    command: ["python", "-u", "sensor.py"]
+    cap_add: [NET_ADMIN]
+    environment:
+      <<: *iot-env
+      SENSOR_ID: sensor2
+      MQTT_USER: sensor2
+      MQTT_PASSWORD_FILE: /run/secrets/sensor2_mqtt_password
+      SENSOR_PROFILE: thermostat     # Sera B — termostatlı ısıtıcı
+      SENSOR_SEED: "202"
+      SENSOR_QOS: "1"
+      SENSOR_AUTOSTART: ${SENSOR_AUTOSTART:-1}
+      SENSOR_PERIOD_S: ${SENSOR_PERIOD_S:-600}
+    secrets:
+      - sensor2_mqtt_password
+    volumes:
+      - ./runtime/trust:/trust:ro
+    networks:
+      devices:
+        ipv4_address: ${NET_DEVICES_PREFIX:?}.22
+    depends_on:
+      broker:
+        condition: service_started
+      collector:
+        condition: service_healthy
+
+  # ---------- users: test istemcileri ----------
+  client1:
+    <<: *client
+    cap_add: [NET_ADMIN]             # tc netem + ip neigh flush (deney istemcisi)
+    networks:
+      users:
+        ipv4_address: ${NET_USERS_PREFIX:?}.21
+
+  client2:
+    <<: *client                      # kontrol istemcisi: NET_ADMIN YOK
+    networks:
+      users:
+        ipv4_address: ${NET_USERS_PREFIX:?}.22
+
+# --------------------------------------------------------------------- ağlar
+networks:
+  users:
+    name: campus_users
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${NET_USERS_PREFIX:?}.0/24
+          gateway: ${NET_USERS_PREFIX:?}.1
+  devices:
+    name: campus_devices
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${NET_DEVICES_PREFIX:?}.0/24
+          gateway: ${NET_DEVICES_PREFIX:?}.1
+  backend:
+    name: campus_backend
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: ${NET_BACKEND_PREFIX:?}.0/24
+          gateway: ${NET_BACKEND_PREFIX:?}.1
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+# Parolalar setup.sh tarafından runtime/secrets altında rastgele üretilir.
+secrets:
+  sensor1_mqtt_password:
+    file: ./runtime/secrets/sensor1.pw
+  sensor2_mqtt_password:
+    file: ./runtime/secrets/sensor2.pw
+  collector_mqtt_password:
+    file: ./runtime/secrets/collector.pw
