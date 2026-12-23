@@ -72,11 +72,11 @@ chmod 644 runtime/trust/caddy-root.crt
 
 `config/caddy/Caddyfile` HTTPS bağlantısını sonlandırır ve istekleri iki `src/app/` örneğine HTTP üzerinden iletir. `/`, `/ping` ve `/health` JSON döndürür. Yanıttaki `X-Instance` başlığı isteği işleyen örneği gösterir.
 
-- **HTTPS** testi güvenilmeyen sertifikanın reddini, yerel CA ile HTTP 200 yanıtını ve iki istemcide sırayla değişen örnekleri kontrol eder. Test sırasında portala başka istek göndermeyin.
-- **DNS** testi portal ve proxy adreslerini denetler. Uygulama adlarının backend içinde çözüldüğünü ve users ağında A kaydı dönmediğini kontrol eder. SERVFAIL yalnızca yanıt alınamadığını gösterir, adın bulunmadığını kanıtlamaz.
-- **Trafik** testi client1 üzerinde DNS, TCP ve TLS paketlerini `evidence/pcap/` altına kaydeder. TShark ile belirlenen paket numaraları ve test sonuçları `evidence/tests/` altında yer alır. Bu yakalama proxy ile uygulamalar arasındaki HTTP bağlantısını içermez.
+- **HTTPS** testi güvenilmeyen sertifikanın reddini, sertifika zincirini, alan adını, `/`, `/health` ve `/ping` için HTTP 200 yanıtlarını ve iki istemcide sırayla değişen örnekleri kontrol eder. Test sırasında portala başka istek göndermeyin.
+- **DNS** testi portal ve proxy adreslerini denetler. Uygulama adlarının backend içinde çözüldüğünü ve users ağında A kaydı dönmediğini kontrol eder. SERVFAIL, DNS sunucusunun sorguyu tamamlayamadığını gösterir, adın bulunmadığını kanıtlamaz.
+- **Trafik** testi client1 üzerinde iki kısa kayıt üretir. `evidence/pcap/dns_*.pcap` Docker DNS sorgusunu ve yanıtını içerir. İkinci kayıtta istemcinin users arayüzündeki komşu önbelleği temizlenir. `portal_*.pcap` aynı ağdaki proxy için ARP isteğini ve yanıtını, TCP üçlü el sıkışmasını (SYN, SYN-ACK, ACK), TLS ClientHello ve ServerHello mesajlarını ve şifreli trafiği gösterir. TShark ile belirlenen paket numaraları ve test sonuçları `evidence/tests/` altında yer alır. Bu yakalama proxy ile uygulamalar arasındaki HTTP bağlantısını içermez.
 
-## Komutlar (Görev 1 ve 2)
+## Komutlar (Görev 1–4)
 
 | Komut | Görev | Ne yapar |
 |---|---|---|
@@ -87,6 +87,9 @@ chmod 644 runtime/trust/caddy-root.crt
 | `./scripts/versions.sh` | 1 | Ana makine, Docker, Compose ve imaj sürüm bilgilerini `evidence/versions.txt` dosyasına kaydeder |
 | `./scripts/netinfo.sh` | 2 | Docker ağ inceleme çıktıları, konteyner `ip addr`/`ip route` dökümleri, `ip_forward` kontrolü ve IP planı → `evidence/network/` |
 | `./scripts/tests/03_isolation.sh` | 2 | Hedefler ayaktayken segmentler arası doğrudan erişim yasaklarını ve `proxy`/`broker` için `ip_forward=0` kuralını doğrular |
+| `./scripts/tests/02_dns.sh` | 3 | İstemcinin DNS ayarlarını, A ve SOA yanıtlarını gösterir. Portal ve proxy adreslerini çalışan konteynerin IP adresiyle karşılaştırır |
+| `./scripts/tests/05_captures.sh` | 3 | DNS ve ARP/TCP/TLS trafiğini iki PCAP dosyasına kaydeder ve paket numaralarını doğrular |
+| `./scripts/tests/01_http_tls.sh` | 4 | Sertifika, HTTP durumu, JSON gövdesi ve iki uygulamanın sırayla yanıt verdiğini kontrol eder |
 
 ## Dosya Yapısı (Bu Dalda Mevcut Dosyalar)
 
@@ -98,6 +101,9 @@ compose.browser.yaml          isteğe bağlı tarayıcı erişimi (yalnız proxy
 .gitattributes                metin ve kabuk betikleri için LF satır sonu kuralları
 README.md                     proje özeti, kurulum, komutlar ve sorun giderme
 docs/architecture.md          ağ topolojisi, IP planı, erişim matrisi ve tasarım kararları
+config/caddy/Caddyfile        HTTPS, yerel CA, yük dağıtımı ve sağlık kontrolleri
+src/app/Dockerfile            app1 ve app2 için ortak Python imajı ve iproute2
+src/app/server.py             /, /health ve /ping yanıtları ile X-Instance başlığı
 src/client/Dockerfile         test istemcisi imajı (curl, dig, nc, tcpdump, tshark, iproute2, openssl)
 scripts/lib.sh                ortak kabuk yardımcıları, ağ/IP değişkenleri ve test çıktı çerçevesi
 scripts/up.sh                 yapılandırma kontrolü, servis başlatma ve Caddy kök CA dışa aktarımı
@@ -106,6 +112,9 @@ scripts/clean.sh              hacim ve isteğe bağlı runtime/imaj temizliği
 scripts/pin-digests.sh        .env imajlarını @sha256 digest ile sabitleme
 scripts/versions.sh           sürüm ve ortam kanıtı → evidence/versions.txt
 scripts/netinfo.sh            ağ inceleme ve IP planı → evidence/network/
+scripts/tests/01_http_tls.sh  HTTPS ve yük dağıtımı testi
+scripts/tests/02_dns.sh       Docker DNS ve ağ kapsamı testi
+scripts/tests/05_captures.sh  iki trafik kaydı ve TShark kontrolleri → evidence/pcap/ ve evidence/tests/
 scripts/tests/03_isolation.sh ağ yalıtımı ve yönlendirici olmama testi → evidence/tests/
 evidence/                     sürüm, ağ inceleme ve test kanıtları (.gitkeep)
 results/raw/                  ham ölçüm verileri dizini (.gitkeep)
