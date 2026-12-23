@@ -54,7 +54,27 @@ Temiz kurulum doğrulaması:
 ./scripts/clean.sh --all && ./scripts/up.sh
 ```
 
-> **Not:** Bu dal (`feat/kurulum-ag-yalitimi`) Görev 1 ve 2 kapsamındaki temel altyapı, 3 izole ağ, yaşam döngüsü betikleri, ağ inceleme ve erişim yalıtımı testlerini içerir. Web (`config/caddy/`, `src/app/`), IoT/MQTT (`config/mosquitto/`, `src/iot/`, yerel PKI hazırlığı) ve ölçüm/analiz modülleri aşağıdaki yol haritasına göre sonraki özellik dallarında eklenecektir.
+## Web hizmetini bağımsız çalıştırma (Görev 3–4)
+
+IoT modülü eklenene kadar yalnızca web bileşenlerini başlatmak için depo kökünde aşağıdaki komutları kullanın. Mevcut `.env` korunur. Dosyada `GROUP_ID=g02` olduğunu kontrol edin.
+
+```bash
+test -f .env || sed 's/^GROUP_ID=gXX$/GROUP_ID=g02/' .env.example > .env
+mkdir -p runtime/trust
+docker compose build app1 client1
+docker compose up -d --no-build --wait --wait-timeout 180 app1 app2 proxy client1 client2
+docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt runtime/trust/caddy-root.crt
+chmod 644 runtime/trust/caddy-root.crt
+./scripts/tests/01_http_tls.sh
+./scripts/tests/02_dns.sh
+./scripts/tests/05_captures.sh
+```
+
+`config/caddy/Caddyfile` HTTPS bağlantısını sonlandırır ve istekleri iki `src/app/` örneğine HTTP üzerinden iletir. `/`, `/ping` ve `/health` JSON döndürür. Yanıttaki `X-Instance` başlığı isteği işleyen örneği gösterir.
+
+- **HTTPS** testi güvenilmeyen sertifikanın reddini, yerel CA ile HTTP 200 yanıtını ve iki istemcide sırayla değişen örnekleri kontrol eder. Test sırasında portala başka istek göndermeyin.
+- **DNS** testi portal ve proxy adreslerini denetler. Uygulama adlarının backend içinde çözüldüğünü ve users ağında A kaydı dönmediğini kontrol eder. SERVFAIL yalnızca yanıt alınamadığını gösterir, adın bulunmadığını kanıtlamaz.
+- **Trafik** testi client1 üzerinde DNS, TCP ve TLS paketlerini `evidence/pcap/` altına kaydeder. TShark ile belirlenen paket numaraları ve test sonuçları `evidence/tests/` altında yer alır. Bu yakalama proxy ile uygulamalar arasındaki HTTP bağlantısını içermez.
 
 ## Komutlar (Görev 1 ve 2)
 
@@ -97,8 +117,8 @@ runtime/                      YEREL üretilen güven sertifikaları ve sırlar (
 
 Proje modülleri 5 parçalık iş bölümüyle ayrı özellik dallarında geliştirilir ve inceleme sonrası Pull Request (PR) ile `main` dalına birleştirilir:
 
-1. **Kurulum ve Ağ Yalıtımı (Görev 1–2 — bu dal):** Docker Compose altyapısı, üç izole ağ (`users`, `devices`, `backend`), yaşam döngüsü betikleri, ağ inceleme ve erişim yalıtımı doğrulamaları, mimari dokümantasyon.
-2. **Web Hizmeti, TLS ve DNS/Trafik Analizi (Görev 3–4 — planlanan):** Ters vekil (Caddy) yapılandırması ile HTTPS sonlandırma ve yük dağıtımı, iki web uygulaması örneği (`app1`, `app2`), gömülü DNS çözümleme ve trafik yakalama (PCAP) doğrulamaları.
+1. **Kurulum ve Ağ Yalıtımı (Görev 1–2 — main ile birleştirildi):** Docker Compose altyapısı, üç izole ağ (`users`, `devices`, `backend`), yaşam döngüsü betikleri, ağ inceleme ve erişim yalıtımı doğrulamaları, mimari dokümantasyon.
+2. **Web Hizmeti, TLS ve DNS/Trafik Analizi (Görev 3–4 — bu dal):** Ters vekil (Caddy) yapılandırması ile HTTPS sonlandırma ve yük dağıtımı, iki web uygulaması örneği (`app1`, `app2`), gömülü DNS çözümleme ve trafik yakalama (PCAP) doğrulamaları.
 3. **IoT / MQTT Güvenliği ve Yerel PKI (Görev 5 — planlanan):** Yerel CA ve sertifika/parola üretimi, Mosquitto TLS ve ACL yapılandırması, sensör ve veri toplayıcı servisleri ile erişim/güvenlik testleri.
 4. **Ağ Koşullandırma, Deneyler ve Analiz (Görev 6–8 — planlanan):** `tc netem` bozulma profilleri (P0/P1/P2), HTTP, MQTT ve servis kesintisi (failover) deneyleri ile otomatik özet ve grafik üretimi.
 5. **Raporlama, Kabul Kontrolü ve Teslim (Görev 9–10 — planlanan):** Hipotez değerlendirmesi, teknik rapor hazırlığı, uçtan uca kabul kontrolleri ve teslim paketi.

@@ -1,0 +1,26 @@
+{
+	admin 127.0.0.1:2019
+	skip_install_trust
+}
+
+portal.{$GROUP_ID}.test {
+	tls internal
+	reverse_proxy app1:8080 app2:8080 {
+		lb_policy round_robin
+		lb_try_duration 500ms
+		lb_try_interval 50ms
+
+		health_uri /health
+		health_status 200
+		health_interval 1s
+		health_timeout 500ms
+		health_fails 1
+		health_passes 2
+
+		fail_duration 5s
+		max_fails 1
+		transport http {
+			dial_timeout 300ms
+		}
+	}
+}
