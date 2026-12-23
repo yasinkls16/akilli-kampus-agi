@@ -1,0 +1,21 @@
+   2026-12-23T12:50:55+03:00 — log: evidence/tests/02_dns_20261223T125055.log
+[PASS] portal.g02.test → 10.77.10.10
+[PASS] proxy → 10.77.10.10
+   $ dx app1 python -c import socket,sys; ip=socket.gethostbyname(sys.argv[1]); print(ip); sys.exit(ip!=sys.argv[2]) app1 10.77.30.11
+10.77.30.11
+[PASS] backend içinde app1 çözülüyor
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: SERVFAIL, id: 3538
+;; flags: qr rd; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 0
+;; WARNING: recursion requested but not available
+[PASS] users içinde app1 için A kaydı dönmedi
+   $ dx app1 python -c import socket,sys; ip=socket.gethostbyname(sys.argv[1]); print(ip); sys.exit(ip!=sys.argv[2]) app2 10.77.30.12
+10.77.30.12
+[PASS] backend içinde app2 çözülüyor
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: SERVFAIL, id: 29252
+;; flags: qr rd; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 0
+;; WARNING: recursion requested but not available
+[PASS] users içinde app2 için A kaydı dönmedi
+
+Sonuç: 6 PASS, 0 FAIL

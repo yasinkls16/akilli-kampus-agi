@@ -1,0 +1,26 @@
+   2026-12-23T12:50:54+03:00 — log: evidence/tests/01_http_tls_20261223T125054.log
+curl: (60) SSL certificate problem: unable to get local issuer certificate
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the web page mentioned above.
+[PASS] Yerel CA olmadan sertifika reddedildi
+   client1 #1 → 200 app2
+[PASS] HTTPS 200 ve beklenen örnek
+   client1 #2 → 200 app1
+[PASS] HTTPS 200 ve beklenen örnek
+   client1 #3 → 200 app2
+[PASS] HTTPS 200 ve beklenen örnek
+   client1 #4 → 200 app1
+[PASS] HTTPS 200 ve beklenen örnek
+   client2 #1 → 200 app2
+[PASS] HTTPS 200 ve beklenen örnek
+   client2 #2 → 200 app1
+[PASS] HTTPS 200 ve beklenen örnek
+   client2 #3 → 200 app2
+[PASS] HTTPS 200 ve beklenen örnek
+   client2 #4 → 200 app1
+[PASS] HTTPS 200 ve beklenen örnek
+
+Sonuç: 9 PASS, 0 FAIL
