@@ -3,10 +3,17 @@ source "$(dirname "$0")/../lib.sh"
 require_env
 start_log 02_dns
 
+live=$(container_ip proxy campus_users)
+[[ -n $live ]] || die "proxy için campus_users adresi bulunamadı"
+info "proxy campus_users IP: $live"
+dx client1 cat /etc/resolv.conf
+dx client1 dig @127.0.0.11 +time=3 +tries=1 "$PORTAL." SOA
 for name in "$PORTAL" proxy; do
-  answer=$(dx client1 dig @127.0.0.11 +time=2 +tries=1 +short "$name." A)
-  if [[ $answer == "$IP_PROXY_USERS" ]]; then pass "$name → $answer"
-  else fail "$name → $answer, beklenen $IP_PROXY_USERS"; fi
+  reply=$(dx client1 dig @127.0.0.11 +time=2 +tries=1 +noall +comments +answer "$name." A)
+  echo "$reply"
+  answer=$(awk '$4=="A" {print $5}' <<<"$reply")
+  if [[ $answer == "$live" ]]; then pass "$name → $answer"
+  else fail "$name → $answer, beklenen $live"; fi
 done
 
 for name in app1 app2; do

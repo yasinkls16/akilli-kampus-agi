@@ -1,0 +1,27 @@
+   2026-12-23T14:16:43+03:00 — log: evidence/tests/05_captures_20261223T141643.log
+   evidence/pcap/dns_20261223T141643.pcap
+10.77.10.10
+Running as user "root" and group "root". This could be dangerous.
+Running as user "root" and group "root". This could be dangerous.
+[PASS] DNS sorgusu — paket no: 1
+Running as user "root" and group "root". This could be dangerous.
+[PASS] DNS yanıtı — paket no: 2
+   evidence/pcap/portal_20261223T141643.pcap
+Running as user "root" and group "root". This could be dangerous.
+[PASS] ARP isteği — paket no: 1
+Running as user "root" and group "root". This could be dangerous.
+[PASS] ARP yanıtı — paket no: 2
+Running as user "root" and group "root". This could be dangerous.
+[PASS] TCP SYN — paket no: 3
+Running as user "root" and group "root". This could be dangerous.
+[PASS] TCP SYN-ACK — paket no: 4
+Running as user "root" and group "root". This could be dangerous.
+[PASS] TCP ACK — paket no: 5
+Running as user "root" and group "root". This could be dangerous.
+[PASS] TLS ClientHello ve SNI — paket no: 6
+Running as user "root" and group "root". This could be dangerous.
+[PASS] TLS ServerHello — paket no: 8
+Running as user "root" and group "root". This could be dangerous.
+[PASS] Şifreli TLS kayıtları — paket no: 8, 10, 11, 13, 14, 15, 16, 17, 18, 21
+
+Sonuç: 10 PASS, 0 FAIL

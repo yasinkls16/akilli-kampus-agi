@@ -1,0 +1,49 @@
+   2026-12-23T14:16:38+03:00 — log: evidence/tests/01_http_tls_20261223T141638.log
+curl: (60) SSL certificate problem: unable to get local issuer certificate
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the web page mentioned above.
+[PASS] Yerel CA olmadan sertifika reddedildi
+depth=2 CN = Caddy Local Authority - 2026 ECC Root
+verify return:1
+depth=1 CN = Caddy Local Authority - ECC Intermediate
+verify return:1
+depth=0
+verify return:1
+DONE
+subject=
+issuer=CN = Caddy Local Authority - ECC Intermediate
+notBefore=Dec 23 09:50:48 2026 GMT
+notAfter=Dec 23 21:50:48 2026 GMT
+X509v3 Subject Alternative Name: critical
+    DNS:portal.g02.test
+sha256 Fingerprint=7C:8F:63:8A:9E:65:61:96:71:83:F6:00:68:18:CF:81:2B:79:E4:66:22:31:6C:4B:B9:55:C7:45:83:BD:FC:C0
+[PASS] CA zinciri ve portal.g02.test adı doğrulandı
+   client1 GET / → HTTP 200, X-Instance: app2, {"instance": "app2", "message": "Akıllı Kampüs"}
+[PASS] HTTP 200, örnek kimliği, yanıt ve round_robin
+   client1 GET / → HTTP 200, X-Instance: app1, {"instance": "app1", "message": "Akıllı Kampüs"}
+[PASS] HTTP 200, örnek kimliği, yanıt ve round_robin
+   client1 GET /health → HTTP 200, X-Instance: app2, {"instance": "app2", "message": "ok"}
+[PASS] HTTP 200, örnek kimliği, yanıt ve round_robin
+   client1 GET /health → HTTP 200, X-Instance: app1, {"instance": "app1", "message": "ok"}
+[PASS] HTTP 200, örnek kimliği, yanıt ve round_robin
+   client1 GET /ping → HTTP 200, X-Instance: app2, {"instance": "app2", "message": "pong"}
+[PASS] HTTP 200, örnek kimliği, yanıt ve round_robin
+   client1 GET /ping → HTTP 200, X-Instance: app1, {"instance": "app1", "message": "pong"}
+[PASS] HTTP 200, örnek kimliği, yanıt ve round_robin
+   client2 GET / → HTTP 200, X-Instance: app2, {"instance": "app2", "message": "Akıllı Kampüs"}
+[PASS] HTTP 200, örnek kimliği, yanıt ve round_robin
+   client2 GET / → HTTP 200, X-Instance: app1, {"instance": "app1", "message": "Akıllı Kampüs"}
+[PASS] HTTP 200, örnek kimliği, yanıt ve round_robin
+   client2 GET /health → HTTP 200, X-Instance: app2, {"instance": "app2", "message": "ok"}
+[PASS] HTTP 200, örnek kimliği, yanıt ve round_robin
+   client2 GET /health → HTTP 200, X-Instance: app1, {"instance": "app1", "message": "ok"}
+[PASS] HTTP 200, örnek kimliği, yanıt ve round_robin
+   client2 GET /ping → HTTP 200, X-Instance: app2, {"instance": "app2", "message": "pong"}
+[PASS] HTTP 200, örnek kimliği, yanıt ve round_robin
+   client2 GET /ping → HTTP 200, X-Instance: app1, {"instance": "app1", "message": "pong"}
+[PASS] HTTP 200, örnek kimliği, yanıt ve round_robin
+
+Sonuç: 14 PASS, 0 FAIL
