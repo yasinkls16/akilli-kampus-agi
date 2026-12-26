@@ -26,6 +26,7 @@ log "IP planı (docker inspect)"
     while read -r net ip gw; do
       [[ -n $net ]] || continue
       [[ -n $ip ]] || die "$s için $net IPv4 adresi boş"
+      [[ $gw != 'invalid IP' ]] || gw='— (internal; Docker gateway yok)'
       printf '| %s | %s | %s | %s |\n' "$s" "$net" "$ip" "${gw:-— (internal)}"
     done <<< "$rows"
   done
@@ -33,7 +34,7 @@ log "IP planı (docker inspect)"
 
 log "Konteyner içi ip addr / ip route"
 for s in "${SERVICES[@]}"; do
-  { echo "### $s — ip -br addr"; dx "$s" ip -br addr; echo; echo "### $s — ip route"; dx "$s" ip route; } \
+  { echo "### $s — ip addr show"; dx "$s" ip addr show; echo; echo "### $s — ip route"; dx "$s" ip route; } \
     > "$OUT/ip_$s.txt" 2>&1 || die "$s için ip addr/route okunamadı ($OUT/ip_$s.txt)"
   info "$OUT/ip_$s.txt"
 done

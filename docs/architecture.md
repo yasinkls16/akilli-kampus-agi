@@ -93,8 +93,11 @@ Uygulamalar ve broker ana makineye port yayınlamaz. Tarayıcı gösterimi gerek
 backend için proxy üzerinden rota eklense bile paketlerin iletilmediğini gösterir.
 
 **Servis keşfi.** İstemciler Docker'ın gömülü DNS'ini (`127.0.0.11`) kullanır. Ad çözümlemesi ağ
-kapsamlıdır: users ağındaki istemci `app1` adını çözemez; `broker` adı devices ağında `.20.10`,
-backend ağında `.30.20` olarak çözülür. Bu bir yetkili DNS sunucusu değildir (bölge, SOA, NS yok).
+kapsamlıdır: users ağındaki istemciler `portal.g02.test` ve `proxy` adlarını çözdü; `app1/app2`
+users ağına bağlı değildir ve burada sistem çözümleyicisi bu adlara adres döndürmedi. Docker
+Desktop'taki doğrudan olumsuz `dig` sorguları NXDOMAIN yerine zaman aşımına uğradı; bu sonuç
+NXDOMAIN kanıtı olarak kullanılmaz. `broker` adı devices ağında `10.77.20.10`, backend ağında
+`10.77.30.20` olarak canlı doğrulandı. Bu bir yetkili DNS sunucusu değildir (bölge, SOA, NS yok).
 
 **TLS ve güven çapaları.** İki ayrı CA vardır:
 Caddy'nin yerel CA'sı (`tls internal`) HTTPS için kullanılır; kök anahtarı `caddy_data` hacminde kalır,
@@ -111,10 +114,10 @@ Collector QoS 1 ile abone olur (her iki yayın QoS'u için abonelik ≥ yayın) 
 SUBACK'e bağlıdır; sensörler collector abone olduktan sonra başlar.
 
 **Yük dağıtımı ve hizmet devamı.** Caddy `round_robin`; aktif sağlık kontrolü `/health`,
-1 s aralık, 500 ms zaman aşımı, 1 hatada sağlıksız, 2 başarıda sağlıklı. Bir istek ölü örneğe
-denk gelirse 500 ms içinde diğer örnekte yeniden denenir (istemci timeout'u 1 s). Pasif kontrol
-gerçek istek hatalarında örneği 5 s devre dışı bırakır. Durdurulan konteynerin adı Docker DNS'inden
-düştüğü için bağlantı hatası anında oluşur. Bu mekanizma ikinci sunucuya yönlendirmedir, yüksek
+1 s aralık, 500 ms zaman aşımı, 1 hatada sağlıksız, 2 başarıda sağlıklı. Yapılandırmada
+yeniden deneme ve sağlık zaman bütçeleri vardır; gerçek kesinti sırasındaki istemci gecikmesi
+Görev 8'in üç tekrarlı deneyinde ölçülmelidir. Pasif kontrol gerçek istek hatalarında örneği
+5 s devre dışı bırakır. Bu mekanizma ikinci sunucuya yönlendirmedir, yüksek
 erişilebilirlik kümesi değildir (proxy'nin kendisi tek noktadır).
 
 ```mermaid
