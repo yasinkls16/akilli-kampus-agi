@@ -3,6 +3,7 @@
 Bu depo, Bilgisayar Ağları dersi (2026-2027) proje çalışması kapsamında tek bir Linux makinesi üzerinde kurulan **Akıllı Kampüs Ağı** laboratuvar ortamını barındırır.
 
 - Mimari, ağ topolojisi, IP planı, erişim matrisi ve tasarım kararları: **[docs/architecture.md](docs/architecture.md)**
+- MQTT broker ayarları ve yerel sertifika hazırlığı: **[docs/mqtt-broker.md](docs/mqtt-broker.md)**
 
 ## Amaç
 
@@ -103,6 +104,9 @@ compose.browser.yaml          isteğe bağlı tarayıcı erişimi (yalnız proxy
 .gitattributes                metin ve kabuk betikleri için LF satır sonu kuralları
 README.md                     proje özeti, kurulum, komutlar ve sorun giderme
 docs/architecture.md          ağ topolojisi, IP planı, erişim matrisi ve tasarım kararları
+docs/mqtt-broker.md           MQTT 5/TLS, yerel PKI ve kullanıcı ACL tasarımı
+config/mosquitto/             TLS broker ayarı ve grup bazlı ACL şablonu
+scripts/setup.sh              yerel MQTT kimliklerini üretir ve doğrular
 config/caddy/Caddyfile        HTTPS, yerel CA, yük dağıtımı ve sağlık kontrolleri
 src/app/Dockerfile            app1 ve app2 için ortak Python imajı ve iproute2
 src/app/server.py             /, /health ve /ping yanıtları ile X-Instance başlığı
@@ -134,7 +138,7 @@ Proje modülleri 5 parçalık iş bölümüyle ayrı özellik dallarında geliş
 4. **Ağ Bozulması, Deneyler ve Veri Analizi (Görev 6–7 — planlanan):** `tc netem` P0/P1/P2 profilleri, HTTP ve MQTT deney matrisleri, ham ölçümler, grafikler ve hipotez sonuçlarının yorumlanması. MQTT için 3. kişinin veri sözleşmesi kullanılır.
 5. **Sunucu Kesintisi ve Final Paketleme (Görev 8 ve 10 — planlanan):** app1 kesinti/toparlanma deneyi, final rapor, kabul kontrolü, teslim paketi ve video. Her kişi kendi rapor/video bölümünü sağlar; sonuç değerlendirmesi 3. ve 4. kişinin birlikte doğruladığı ölçümlere dayanır.
 
-Görev 5 ve 9'un şu an yalnız tasarım/ön kayıt belgeleri mevcuttur; broker, sensör, collector, MQTT testleri ve yeni MQTT deney verileri henüz depoya eklenmemiştir. Genel `./scripts/up.sh` çağrısı tam IoT modülü gelene kadar tamamlanmış proje kabul testi olarak kullanılmamalıdır. Web bileşenlerini ayrı başlatma yolu yukarıda belgelenmiştir.
+Görev 5 için broker ayarı ve yerel kimlik hazırlığı eklenmiştir; sensör, collector, MQTT testleri ve yeni MQTT deney verileri henüz depoya eklenmemiştir. Genel `./scripts/up.sh` çağrısı tam IoT modülü gelene kadar tamamlanmış proje kabul testi olarak kullanılmamalıdır. Web bileşenlerini ayrı başlatma yolu yukarıda belgelenmiştir.
 
 ## Sorun Giderme
 
