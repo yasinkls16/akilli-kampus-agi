@@ -81,8 +81,12 @@ sed -i 's/^GROUP_ID=g02$/GROUP_ID=g03/' "$project/.env"
 expect_failure 'GROUP_ID mevcut MQTT kimliğiyle uyuşmuyor'
 sed -i 's/^GROUP_ID=g03$/GROUP_ID=g02/' "$project/.env"
 printf 'tamper\n' > "$project/runtime/broker/acl"
-expect_failure 'ACL şablonu mevcut broker ACL'
+bash "$project/scripts/setup.sh" > "$tmp/acl-refresh.log"
+grep -q 'MQTT ACL şablondan yenilendi' "$tmp/acl-refresh.log" || exit 1
+grep -q 'campus/g02/sensor1/temperature' "$project/runtime/broker/acl" || exit 1
+after=$(for f in "${files[@]}"; do sha256sum "$project/$f"; done)
+[[ $before == "$after" ]] || { echo 'ACL refresh rotated identities' >&2; exit 1; }
 rm "$project/runtime/secrets/sensor1.pw"
 expect_failure 'MQTT dosyaları kısmi'
 
-echo 'PASS: first setup, TLS verification, idempotency, CA export repair, group/ACL/partial-state detection'
+echo 'PASS: first setup, TLS verification, idempotency, CA export/ACL refresh, group/partial-state detection'

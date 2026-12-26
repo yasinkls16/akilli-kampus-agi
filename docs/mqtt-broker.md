@@ -12,7 +12,7 @@ Linux VM'in kendi dosya sisteminde, normal kullanıcıyla:
 ./scripts/setup.sh
 ```
 
-İlk imaj indirme işlemi internet gerektirebilir. `setup.sh` çalışan kullanıcının UID/GID'sini `.env` ile karşılaştırır; `sudo` ile çalıştırılmaz. Aynı kurulum ikinci kez çağrıldığında sertifika veya parola yenilemez. Kısmi broker materyali, değişen grup kimliği, uyuşmayan CA/anahtar veya ACL sapması varsa açık hata verir. Yalnız eksik `runtime/trust/mqtt-ca.crt` kopyası mevcut CA'dan güvenle yeniden oluşturulur.
+İlk imaj indirme işlemi internet gerektirebilir. `setup.sh` çalışan kullanıcının UID/GID'sini `.env` ile karşılaştırır; `sudo` ile çalıştırılmaz. Aynı kurulum ikinci kez çağrıldığında sertifika veya parola yenilemez. Kısmi broker materyali, değişen grup kimliği veya uyuşmayan CA/anahtar açık hatadır. Eksik `runtime/trust/mqtt-ca.crt` kopyası mevcut CA'dan onarılır. ACL şablonu değişmişse ACL dosyası atomik olarak yenilenir; çalışan broker'ın yeni kuralları okuması için `./scripts/up.sh` kullanılır.
 
 | Yerel yol | İçerik | Konteynere erişim |
 |---|---|---|

@@ -49,7 +49,7 @@ nano .env                        # GROUP_ID=g07 gibi kendi grup numaranızı yaz
 ./scripts/tests/03_isolation.sh  # Görev 2 erişim yalıtımı ve ip_forward=0 testleri → evidence/tests/
 ```
 
-`scripts/up.sh` yapılandırma dosyasını (`docker compose config --quiet`) doğrular, varsa yerel hazırlık betiğini çağırır (yoksa `.env.example` dosyasından `.env` üretip `HOST_UID`/`HOST_GID` değerlerini doldurur), servisleri sağlık kontrolleri tamamlanana kadar bekleyerek başlatır ve Caddy yerel kök CA sertifikasını (yalnız sertifika) `runtime/trust/caddy-root.crt` yoluna kopyalar.
+`scripts/up.sh` önce zorunlu `setup.sh` ile yerel MQTT kimliklerini hazırlar (`.env` yoksa şablondan oluşturup `HOST_UID`/`HOST_GID` değerlerini doldurur), ardından `docker compose config --quiet` ile yapılandırmayı doğrular. Broker yapılandırması, ACL, parola veya TLS dosyaları değiştiyse çalışan broker'ı yeniden başlatır ve 8883/TCP dinleyicisini sınırlı süre bekler. Sonra tüm servislerin sağlık kontrollerini bekler. Caddy yerel kök CA sertifikasını doğrulayıp atomik olarak `runtime/trust/caddy-root.crt` yoluna aktarır; aktarım başarısızsa hata verir.
 
 Temiz kurulum doğrulaması:
 

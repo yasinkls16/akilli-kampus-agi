@@ -157,7 +157,21 @@ verify_material
 expected_acl=$(render_acl)
 actual_acl=$(cat runtime/broker/acl)
 if [[ $actual_acl != "$expected_acl" ]]; then
-  die "ACL şablonu mevcut broker ACL'sinden farklı; otomatik değiştirilmedi (Faz 3 yenileme akışı gerekli)"
+  acl_tmp=$(mktemp "$ROOT/runtime/broker/.acl.XXXXXX")
+  render_acl > "$acl_tmp"
+  docker run --rm --user 0:0 --mount "type=bind,src=$ROOT/runtime/broker,dst=/work" \
+    --entrypoint sh "$MOSQUITTO_IMAGE" -eu -c '
+      chown "$1:$2" "/work/$3"
+      chmod 640 "/work/$3"
+    ' sh "$HOST_UID" "$broker_gid" "${acl_tmp##*/}" >/dev/null || {
+      rm -f -- "$acl_tmp"
+      die "yeni ACL dosyasının broker izinleri ayarlanamadı"
+    }
+  mv -f "$acl_tmp" runtime/broker/acl || {
+    rm -f -- "$acl_tmp"
+    die "yeni ACL dosyası yerleştirilemedi"
+  }
+  echo "MQTT ACL şablondan yenilendi; çalışan broker için ./scripts/up.sh çağırın."
 fi
 openssl x509 -in runtime/broker/broker.crt -noout -subject -enddate -fingerprint -sha256
 echo "MQTT kurulum doğrulandı; mevcut parolalar ve anahtarlar korundu."
