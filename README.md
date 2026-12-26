@@ -6,6 +6,7 @@ Bu depo, Bilgisayar Ağları dersi (2026-2027) proje çalışması kapsamında t
 - MQTT broker ayarları ve yerel sertifika hazırlığı: **[docs/mqtt-broker.md](docs/mqtt-broker.md)**
 - MQTT collector veri ve sağlık davranışı: **[docs/mqtt-collector.md](docs/mqtt-collector.md)**
 - MQTT sera sensörleri ve deney komutu: **[docs/mqtt-sensors.md](docs/mqtt-sensors.md)**
+- MQTT güvenlik kabul testleri: **[docs/mqtt-security-tests.md](docs/mqtt-security-tests.md)**
 
 ## Amaç
 
@@ -40,7 +41,7 @@ Kampüs web hizmeti (Caddy ters vekil + iki web uygulaması örneği) ve IoT sen
 
 ## Hızlı Başlangıç (Görev 1 ve 2)
 
-MQTT uygulaması henüz geliştirme aşamasındadır. Aşağıdaki genel `./scripts/up.sh` akışı tam proje için ancak broker, sensör ve collector kaynakları eklendikten sonra çalışacaktır. Mevcut web bileşenlerini şimdi doğrulamak için aşağıdaki **Web hizmetini bağımsız çalıştırma** bölümünü kullanın.
+Broker, collector ve iki sensörün tam `./scripts/up.sh` akışı Ubuntu 24.04 WSL/Docker test kopyasında doğrulandı. Gerçek kurulumda Linux dosya sistemi ve çalışan Docker motoru kullanın. Web bileşenlerini ayrıca doğrulamak için aşağıdaki **Web hizmetini bağımsız çalıştırma** bölümü kullanılabilir.
 
 ```bash
 ./scripts/up.sh                  # ilk çalıştırmada .env oluşturur ve GROUP_ID ayarlamanızı ister
@@ -136,11 +137,11 @@ Proje modülleri 5 parçalık iş bölümüyle ayrı özellik dallarında geliş
 
 1. **Kurulum ve Ağ Yalıtımı (Görev 1–2 — main ile birleştirildi):** Docker Compose altyapısı, üç izole ağ (`users`, `devices`, `backend`), yaşam döngüsü betikleri, ağ inceleme ve erişim yalıtımı doğrulamaları, mimari dokümantasyon.
 2. **Web Hizmeti, TLS ve DNS/Trafik Analizi (Görev 3–4 — main ile birleştirildi):** Ters vekil (Caddy) yapılandırması ile HTTPS sonlandırma ve yük dağıtımı, iki web uygulaması örneği (`app1`, `app2`), gömülü DNS çözümleme ve trafik yakalama (PCAP) doğrulamaları.
-3. **IoT / MQTT Güvenliği, Sensör Senaryosu ve Hipotezler (Görev 5 ve 9 — geliştirme aşamasında):** Yerel CA ve sertifika/parola üretimi, Mosquitto TLS ve ACL yapılandırması, sensör ve veri toplayıcı servisleri, güvenlik testleri, özgün senaryo ve iki deney öncesi hipotez. Çalışma belgeleri yerel olarak tutulur; uygulama ve doğrulanmış sonuçlar tamamlandıkça paylaşılır.
+3. **IoT / MQTT Güvenliği, Sensör Senaryosu ve Hipotezler (Görev 5 ve 9 — uygulama ve canlı güvenlik testleri tamamlandı):** Yerel CA ve sertifika/parola üretimi, Mosquitto TLS ve ACL yapılandırması, sensör ve veri toplayıcı servisleri, güvenlik testleri, özgün senaryo ve iki deney öncesi hipotez. Çalışma belgeleri yerel olarak tutulur; deney sonuçları ölçülüp incelendikçe paylaşılır.
 4. **Ağ Bozulması, Deneyler ve Veri Analizi (Görev 6–7 — planlanan):** `tc netem` P0/P1/P2 profilleri, HTTP ve MQTT deney matrisleri, ham ölçümler, grafikler ve hipotez sonuçlarının yorumlanması. MQTT için 3. kişinin veri sözleşmesi kullanılır.
 5. **Sunucu Kesintisi ve Final Paketleme (Görev 8 ve 10 — planlanan):** app1 kesinti/toparlanma deneyi, final rapor, kabul kontrolü, teslim paketi ve video. Her kişi kendi rapor/video bölümünü sağlar; sonuç değerlendirmesi 3. ve 4. kişinin birlikte doğruladığı ölçümlere dayanır.
 
-Görev 5 için broker ayarı ve yerel kimlik hazırlığı eklenmiştir; sensör, collector, MQTT testleri ve yeni MQTT deney verileri henüz depoya eklenmemiştir. Genel `./scripts/up.sh` çağrısı tam IoT modülü gelene kadar tamamlanmış proje kabul testi olarak kullanılmamalıdır. Web bileşenlerini ayrı başlatma yolu yukarıda belgelenmiştir.
+Görev 5'in broker, sensör, collector ve MQTT güvenlik testleri eklenmiştir. Yalıtılmış Linux test kopyasında iki ardışık canlı MQTT kabul koşusu 22 PASS / 0 FAIL vermiştir. Resmî 18 koşuluk MQTT ağ bozulması deneyleri ve hipotez sonuçları Görev 7/9 analiz aşamasına bağlıdır.
 
 ## Sorun Giderme
 

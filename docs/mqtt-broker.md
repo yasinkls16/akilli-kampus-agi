@@ -1,6 +1,6 @@
 # MQTT broker ve yerel sertifika hazırlığı
 
-Bu belge Görev 5'in broker/PKI bölümünü açıklar. Seçili imaj `.env.example` içinde `eclipse-mosquitto:2.0.20` olarak sabitlenmiştir. Faz 2 sırasında gerçek Docker motoru bu çalışma ortamında erişilebilir olmadığı için broker'ın canlı açılışı ve istemci yetkilendirmesi henüz kanıtlanmış değildir; bunlar IoT uygulamasıyla birlikte doğrulanacaktır.
+Bu belge Görev 5'in broker/PKI bölümünü açıklar. Seçili imaj `.env.example` içinde `eclipse-mosquitto:2.0.20` olarak sabitlenmiştir. Broker'ın canlı açılışı, TLS ve istemci yetkilendirmesi Faz 5'te yalıtılmış Linux/Docker kopyasında doğrulanmıştır; test matrisi `docs/mqtt-security-tests.md` içindedir.
 
 ## Yerel hazırlık
 
@@ -43,7 +43,7 @@ Yerleşik `acl_file` yöntemi kullanıcı başına tam konu kuralları uygular:
 
 Tablodaki `g02` örnektir; gerçek ACL `GROUP_ID` ile oluşturulur. Geniş `#` yazma kuralı yoktur. Mosquitto 2.0.20'nin yerleşik ACL uygulamasında yetkisiz bir aboneliğin SUBACK'i tek başına okuma reddi kanıtı olmayabilir; mesaj teslim edilmediği de gösterilmelidir. QoS 1 ile yasak PUBLISH için broker PUBACK `0x87` (`Not authorized`) verebilir. Bu davranışlar canlı testte protokol yanıtı ve collector verisiyle doğrulanacaktır. [Mosquitto 2.0.20 yapılandırma kılavuzu](https://raw.githubusercontent.com/eclipse-mosquitto/mosquitto/v2.0.20/man/mosquitto.conf.5.xml).
 
-`persistence false`, `retain_available false` deney koşulları içindir. İstemci oturum süresi ve clean start ayarları sensör/collector kodu geldiğinde sabitlenmelidir. QoS 1 broker kabulü, collector'ın CSV'ye yazdığı anlamına gelmez.
+`persistence false`, `retain_available false` deney koşulları içindir. Sensör ve collector MQTT 5 Clean Start açık, Session Expiry Interval 0 ile bağlanır. QoS 1 broker kabulü, collector'ın CSV'ye yazdığı anlamına gelmez.
 
 ## Faz 2 kabul sınırı
 
@@ -61,4 +61,4 @@ openssl verify -CAfile runtime/trust/mqtt-ca.crt -purpose sslserver runtime/brok
 openssl x509 -in runtime/broker/broker.crt -noout -checkhost broker
 ```
 
-Broker'ın iki ağdaki `broker` adının doğru IP'ye çözülmesi, 8883/TLS bağlantısı, yanlış CA/ad/parola, anonim erişim ve konu ACL'si daha sonraki entegrasyon testlerine aittir. `setup.sh` veya `compose.yaml` genel `up.sh` başarısını henüz garanti etmez; sensör ve collector kaynakları sonraki fazlarda eklenecektir.
+Broker'ın 8883/TLS bağlantısı, yanlış CA/ad/parola, anonim erişim ve konu ACL'si Faz 5 canlı testlerinde denetlenmiştir. Bu fazdaki sonuçlar ve hata düzeltmeleri `docs/mqtt-security-tests.md` içinde özetlenir.
