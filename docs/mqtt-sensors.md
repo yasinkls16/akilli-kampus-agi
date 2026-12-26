@@ -11,4 +11,4 @@ docker compose exec -T sensor2 python sensor.py --run --exp-id g02-mqtt-P0-q1-r1
 
 Deney yürütücüsü iki komutu eşzamanlı başlatmalıdır. Üretim takvimi `time.monotonic()` ile kurulur; PUBACK beklemesi yeni örnek üretimini geciktirmez. Her üretilen mesaj için stdout'a tek nihai JSONL kaydı yazılır. QoS 0 için `ack_at`/`ack_reason` boştur. QoS 1'de `acknowledged`, broker PUBACK sonucunu gösterir; collector CSV'ye yazıldığının kanıtı değildir. Gönderilemeyen veya zaman aşımına uğrayan kayıtlar `failed` olur ve sonlu koşu sıfır dışı kodla biter. Gönderim bitince en çok 15 saniye ACK beklenir; collector'ın ayrıca 15 saniyelik alım penceresini deney yürütücüsü sağlamalıdır.
 
-Yerel doğrulama: `python3 -m unittest src/iot/test_sensor.py src/iot/test_collector.py -v`. Bu Windows ortamında Docker motoru bulunmadığı için tam `up.sh`, canlı TLS ve 1 Hz uçtan uca kanıtı Linux VM'de ayrıca alınmalıdır.
+Yerel doğrulama: `python3 -m unittest src/iot/test_sensor.py src/iot/test_collector.py -v`. Faz 5'te tam `up.sh`, canlı TLS ve 70'er mesajlık temel akış Ubuntu 24.04 WSL/Docker kopyasında doğrulandı; seçilmiş kanıtlar `evidence/tests/mqtt-phase5/` altındadır.

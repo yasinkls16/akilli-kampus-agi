@@ -12,4 +12,4 @@ Yerel birim denetimi:
 python3 -m unittest src/iot/test_collector.py -v
 ```
 
-Linux VM'de canlı kabul: `setup.sh` sonrası broker ve collector'ı başlatın; iki SUBACK'ten sonra `docker compose ps collector` sağlıklı görünmeli. TLS/ACL ve kontrollü yayın uçtan uca kanıtı sensör/probe dosyaları eklendiğinde alınacaktır. Bu fazdaki Windows çalışma ortamında Docker motoru bulunmadığından canlı konteyner testi yapılmamıştır.
+Faz 4A sırasında yerel birim testleri yapıldı; Faz 5'te Ubuntu 24.04 WSL/Docker kopyasında collector iki SUBACK sonrası sağlıklı oldu. TLS/ACL ve kontrollü yayın uçtan uca sonuçları `docs/mqtt-security-tests.md` içinde kayıtlıdır.

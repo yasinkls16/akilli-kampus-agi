@@ -1,0 +1,168 @@
+   2026-12-26T13:02:06+03:00 — log: evidence/tests/04_mqtt_20261226T130206.log
+
+== M01: iki izinli TLS yayını ve collector teslimi
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M01_sensor1
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M01_sensor2
+
+== M02: en az 65 saniyelik iki sensör temel akışı
+[PASS] M02_sender_0
+[PASS] M02_sender_1
+[PASS] M02_csv_sensor1
+[PASS] M02_csv_sensor2
+
+== M03-M08: kimlik ve TLS hata sınıfları
+{"expected": "auth-reject", "ok": true, "connect_code": 135, "puback_code": null, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M03_wrong_password
+{"expected": "auth-reject", "ok": true, "connect_code": 135, "puback_code": null, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M06_anonymous
+{"expected": "tls-chain", "ok": true, "connect_code": null, "puback_code": null, "tls_error": "chain", "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M07_wrong_CA
+{"expected": "tls-hostname", "ok": true, "connect_code": null, "puback_code": null, "tls_error": "hostname", "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M08_wrong_hostname
+
+== M04/M05/M10/M12: broker PUBACK ret kodu ve teslim yokluğu
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+{"expected": "puback-denied", "ok": true, "connect_code": 0, "puback_code": 135, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M04_sensor1_cross_write
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+{"expected": "puback-denied", "ok": true, "connect_code": 0, "puback_code": 135, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M05_collector_write
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+{"expected": "puback-denied", "ok": true, "connect_code": 0, "puback_code": 135, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M10_sensor2_cross_write
+{"expected": "puback-denied", "ok": true, "connect_code": 0, "puback_code": 135, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M12_other_group
+
+== M11: yetkisiz abonelikte mesaj teslim edilmez
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M11_no_read
+
+== M09: 1883 kapalı, 8883 açık
+[PASS] M09_port_1883_closed
+[PASS] M09_port_8883_open
+
+== M14: bozuk JSON reddi, sonraki izinli mesajın teslimi
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M14_malformed_publish
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M14_valid_after
+[PASS] M14_rejection_logged
+
+== M13: broker yeniden başlar, collector yeniden abone olur
+ Container smartcampus-broker-1 Restarting 
+ Container smartcampus-broker-1 Started 
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M13_reconnect
+
+== M15: ağ yalıtım regresyonu
+   2026-12-26T13:03:39+03:00 — log: evidence/tests/03_isolation_20261226T130339.log
+
+== Ön koşullar: Docker, kaynaklar, araçlar ve izinli yollar
+   $ docker info --format {{.ServerVersion}}
+29.8.2
+[PASS] Docker motoru erişilebilir
+   $ test -n 17860cdd7a851fbafdc98a9618dac828aaf536bed8f002f46789fb8dabc3a984
+[PASS] proxy çalışıyor
+   $ test -n d3a293b92c4de15f3675d8a0b61628bea935a26da7c9394cddb8caf77aae3416
+[PASS] app1 çalışıyor
+   $ test -n 3f1e088b5f2fe1befeaa179a19976fc9525e9b9b3aa3c4b9f8a9c30fa681e30d
+[PASS] app2 çalışıyor
+   $ test -n f2c694c1d69398cb416ffaefa435254089597bc3893572ccdd0d88df37c32b42
+[PASS] broker çalışıyor
+   $ test -n 30173ebf889fb84b18303b15938106b2f0287625f519a1f6957b36f6cd74b001
+[PASS] client1 çalışıyor
+   $ test -n 3901496c05595c87a8affb124ef1a9bd293c2f937fef92dbe05b8f120ef0a09f
+[PASS] client2 çalışıyor
+   $ test -n 80daea388672403822321a6721c61f3f2cf96fa27869706c982af74a9f4ea3a9
+[PASS] sensor1 çalışıyor
+   $ test -n 2dc9113bc6415f451bb330a49b0ac26231af7f919e8d3ec02531096735e456d3
+[PASS] sensor2 çalışıyor
+   $ dx proxy sh -c command -v wget >/dev/null
+[PASS] proxy içinde wget mevcut
+   $ dx client1 sh -c command -v curl >/dev/null && command -v nc >/dev/null
+[PASS] client1 içinde curl ve nc mevcut
+   $ dx client2 sh -c command -v curl >/dev/null && command -v nc >/dev/null
+[PASS] client2 içinde curl ve nc mevcut
+   $ dx sensor1 sh -c command -v curl >/dev/null && command -v nc >/dev/null
+[PASS] sensor1 içinde curl ve nc mevcut
+   $ dx sensor2 sh -c command -v curl >/dev/null && command -v nc >/dev/null
+[PASS] sensor2 içinde curl ve nc mevcut
+   $ dx proxy wget -q -O /dev/null http://10.77.30.11:8080/health
+[PASS] proxy → app1 (10.77.30.11:8080) /health
+   $ dx proxy wget -q -O /dev/null http://10.77.30.12:8080/health
+[PASS] proxy → app2 (10.77.30.12:8080) /health
+   $ dx client1 nc -z -w 3 portal.g02.test 443
+[PASS] client1 → portal.g02.test:443
+   $ dx client2 nc -z -w 3 portal.g02.test 443
+[PASS] client2 → portal.g02.test:443
+   $ dx sensor1 nc -z -w 3 broker 8883
+[PASS] sensor1 → broker:8883
+   $ dx sensor2 nc -z -w 3 broker 8883
+[PASS] sensor2 → broker:8883
+
+== Yasak 1: client → app IP adresi
+   $ http_direct client1 10.77.30.11
+curl: (28) Connection timed out after 3000 milliseconds
+ISOLATION_BLOCKED
+[PASS] client1 → app1 HTTP (10.77.30.11:8080) — beklenen çıkış kodu: 42
+   $ tcp_open client1 10.77.30.12 8080
+ISOLATION_BLOCKED
+[PASS] client1 → app2 TCP (10.77.30.12:8080) — beklenen çıkış kodu: 42
+   $ http_direct client2 10.77.30.11
+curl: (28) Connection timed out after 3001 milliseconds
+ISOLATION_BLOCKED
+[PASS] client2 → app1 HTTP (10.77.30.11:8080) — beklenen çıkış kodu: 42
+   $ tcp_open client2 10.77.30.12 8080
+ISOLATION_BLOCKED
+[PASS] client2 → app2 TCP (10.77.30.12:8080) — beklenen çıkış kodu: 42
+
+== Yasak 2: sensor → app IP adresi
+   $ http_direct sensor1 10.77.30.11
+curl: (28) Connection timed out after 3005 milliseconds
+ISOLATION_BLOCKED
+[PASS] sensor1 → app1 HTTP (10.77.30.11:8080) — beklenen çıkış kodu: 42
+   $ tcp_open sensor1 10.77.30.12 8080
+ISOLATION_BLOCKED
+[PASS] sensor1 → app2 TCP (10.77.30.12:8080) — beklenen çıkış kodu: 42
+   $ http_direct sensor2 10.77.30.11
+curl: (28) Connection timed out after 3013 milliseconds
+ISOLATION_BLOCKED
+[PASS] sensor2 → app1 HTTP (10.77.30.11:8080) — beklenen çıkış kodu: 42
+
+== Ek: segmentler arası diğer yollar
+   $ tcp_open client1 10.77.20.10 8883
+ISOLATION_BLOCKED
+[PASS] client1 → broker devices IP (10.77.20.10:8883) — beklenen çıkış kodu: 42
+   $ tcp_open client1 10.77.30.20 8883
+ISOLATION_BLOCKED
+[PASS] client1 → broker backend IP (10.77.30.20:8883) — beklenen çıkış kodu: 42
+   $ tcp_open sensor1 10.77.10.10 443
+ISOLATION_BLOCKED
+[PASS] sensor1 → proxy users IP (10.77.10.10:443) — beklenen çıkış kodu: 42
+
+== proxy ve broker IP yönlendiricisi değil
+   $ test 0 = 0
+[PASS] proxy net.ipv4.ip_forward=0 (okunan: 0)
+   $ test 0 = 0
+[PASS] broker net.ipv4.ip_forward=0 (okunan: 0)
+
+== Deneme: client1 backend'e proxy üzerinden statik rota ekler
+default via 10.77.10.1 dev eth0 
+10.77.10.0/24 dev eth0 proto kernel scope link src 10.77.10.21 
+10.77.30.0/24 via 10.77.10.10 dev eth0 
+   $ http_direct client1 10.77.30.11
+curl: (28) Connection timed out after 3002 milliseconds
+ISOLATION_BLOCKED
+[PASS] rota olsa bile client1 → app1 (proxy paket iletmez) — beklenen çıkış kodu: 42
+default via 10.77.10.1 dev eth0 
+10.77.10.0/24 dev eth0 proto kernel scope link src 10.77.10.21 
+
+Sonuç: 33 PASS, 0 FAIL
+[PASS] M15_isolation
+
+Sonuç: 22 PASS, 0 FAIL

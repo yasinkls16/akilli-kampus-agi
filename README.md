@@ -7,6 +7,7 @@ Bu depo, Bilgisayar Ağları dersi (2026-2027) proje çalışması kapsamında t
 - MQTT collector veri ve sağlık davranışı: **[docs/mqtt-collector.md](docs/mqtt-collector.md)**
 - MQTT sera sensörleri ve deney komutu: **[docs/mqtt-sensors.md](docs/mqtt-sensors.md)**
 - MQTT güvenlik kabul testleri: **[docs/mqtt-security-tests.md](docs/mqtt-security-tests.md)**
+- MQTT rapor Bölüm 5 taslağı ve ekip devri: **[docs/mqtt.md](docs/mqtt.md)**, **[contributions.md](contributions.md)**
 
 ## Amaç
 
@@ -79,7 +80,7 @@ chmod 644 runtime/trust/caddy-root.crt
 `config/caddy/Caddyfile` HTTPS bağlantısını sonlandırır ve istekleri iki `src/app/` örneğine HTTP üzerinden iletir. `/`, `/ping` ve `/health` JSON döndürür. Yanıttaki `X-Instance` başlığı isteği işleyen örneği gösterir.
 
 - **HTTPS** testi güvenilmeyen sertifikanın reddini, sertifika zincirini, alan adını, `/`, `/health` ve `/ping` için HTTP 200 yanıtlarını ve iki istemcide sırayla değişen örnekleri kontrol eder. Test sırasında portala başka istek göndermeyin.
-- **DNS** testi portal ve proxy adreslerini denetler. Uygulama adlarının backend içinde çözüldüğünü ve users ağında A kaydı dönmediğini kontrol eder. SERVFAIL, DNS sunucusunun sorguyu tamamlayamadığını gösterir, adın bulunmadığını kanıtlamaz.
+- **DNS** testi portal ve proxy adreslerini denetler. Uygulama adlarının backend içinde çözüldüğünü kontrol eder. Users ağında olumsuz sorgu zaman aşımına uğrarsa, başarılı DNS kontrollerine ek olarak app ağ üyeliğinin yokluğu ve sistem çözümleyicisinde adres çıkmaması birlikte aranır. Zaman aşımı veya SERVFAIL, NXDOMAIN olarak yorumlanmaz.
 - **Trafik** testi client1 üzerinde iki kısa kayıt üretir. `evidence/pcap/dns_*.pcap` Docker DNS sorgusunu ve yanıtını içerir. İkinci kayıtta istemcinin users arayüzündeki komşu önbelleği temizlenir. `portal_*.pcap` aynı ağdaki proxy için ARP isteğini ve yanıtını, TCP üçlü el sıkışmasını (SYN, SYN-ACK, ACK), TLS ClientHello ve ServerHello mesajlarını ve şifreli trafiği gösterir. TShark ile belirlenen paket numaraları ve test sonuçları `evidence/tests/` altında yer alır. Bu yakalama proxy ile uygulamalar arasındaki HTTP bağlantısını içermez.
 
 ## Komutlar (Görev 1–4)
@@ -141,7 +142,7 @@ Proje modülleri 5 parçalık iş bölümüyle ayrı özellik dallarında geliş
 4. **Ağ Bozulması, Deneyler ve Veri Analizi (Görev 6–7 — planlanan):** `tc netem` P0/P1/P2 profilleri, HTTP ve MQTT deney matrisleri, ham ölçümler, grafikler ve hipotez sonuçlarının yorumlanması. MQTT için 3. kişinin veri sözleşmesi kullanılır.
 5. **Sunucu Kesintisi ve Final Paketleme (Görev 8 ve 10 — planlanan):** app1 kesinti/toparlanma deneyi, final rapor, kabul kontrolü, teslim paketi ve video. Her kişi kendi rapor/video bölümünü sağlar; sonuç değerlendirmesi 3. ve 4. kişinin birlikte doğruladığı ölçümlere dayanır.
 
-Görev 5'in broker, sensör, collector ve MQTT güvenlik testleri eklenmiştir. Yalıtılmış Linux test kopyasında iki ardışık canlı MQTT kabul koşusu 22 PASS / 0 FAIL vermiştir. Resmî 18 koşuluk MQTT ağ bozulması deneyleri ve hipotez sonuçları Görev 7/9 analiz aşamasına bağlıdır.
+Görev 5'in broker, sensör, collector ve MQTT güvenlik testleri eklenmiştir. Yalıtılmış Linux test kopyasında iki ardışık canlı MQTT kabul koşusu 22 PASS / 0 FAIL vermiştir. Seçilmiş sır denetimli loglar ve 140 satırlık temel CSV `evidence/tests/mqtt-phase5/` ve `results/raw/` altındadır. Resmî 18 koşuluk MQTT ağ bozulması deneyleri ve hipotez sonuçları Görev 7/9 analiz aşamasına bağlıdır.
 
 ## Sorun Giderme
 

@@ -1,0 +1,4 @@
+NETWORK ID     NAME             DRIVER    SCOPE
+ea0f266816df   campus_backend   bridge    local
+93c82c7443bf   campus_devices   bridge    local
+fdcac77d6f0f   campus_users     bridge    local
