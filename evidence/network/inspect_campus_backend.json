@@ -1,0 +1,85 @@
+[
+    {
+        "Name": "campus_backend",
+        "Id": "ea0f266816df79f028ba788484e15d94edabea5115d0954598cec9012cad5434",
+        "Created": "2026-12-26T10:13:11.902547551Z",
+        "Scope": "local",
+        "Driver": "bridge",
+        "EnableIPv4": true,
+        "EnableIPv6": false,
+        "IPAM": {
+            "Driver": "default",
+            "Options": null,
+            "Config": [
+                {
+                    "Subnet": "10.77.30.0/24",
+                    "Gateway": "10.77.30.1"
+                }
+            ]
+        },
+        "Internal": true,
+        "Attachable": false,
+        "Ingress": false,
+        "ConfigFrom": {
+            "Network": ""
+        },
+        "ConfigOnly": false,
+        "Options": {
+            "com.docker.network.enable_ipv4": "true",
+            "com.docker.network.enable_ipv6": "false"
+        },
+        "Labels": {
+            "com.docker.compose.config-hash": "cf2a81319277eb68c605913e97366d00b40a9a247a9feb28e95d141c41297f7d",
+            "com.docker.compose.network": "backend",
+            "com.docker.compose.project": "smartcampus",
+            "com.docker.compose.version": "5.5.1"
+        },
+        "Containers": {
+            "0a24c4d173213102b3cc69fb914de499196aed351360b2361d09ee8c483812cc": {
+                "Name": "smartcampus-app1-1",
+                "EndpointID": "2c96537380ac43c584f10f29d4eb148ed9a6daae4c52a680cbe8aa3e92a06dd6",
+                "MacAddress": "a2:96:cf:b2:a0:91",
+                "IPv4Address": "10.77.30.11/24",
+                "IPv6Address": ""
+            },
+            "5076ba7cb005201804f44c0f4b0911a7da7184b64c55ffd8a755fa2bd4854dd8": {
+                "Name": "smartcampus-collector-1",
+                "EndpointID": "8b1fef0a0e5543b86c008054422c7d950071fe98bdb3743bf4b94d880ab60779",
+                "MacAddress": "4a:c2:d2:e3:09:89",
+                "IPv4Address": "10.77.30.30/24",
+                "IPv6Address": ""
+            },
+            "d98b017a389c6cc7380b3f2a83f745dee1e1e77bf1909c44f1479a37c32a1cc0": {
+                "Name": "smartcampus-broker-1",
+                "EndpointID": "e0006eb3d46c07c08fd8592b8b97eff33d3086e350a8585da3f95b34b23075d5",
+                "MacAddress": "9a:eb:88:14:a1:9d",
+                "IPv4Address": "10.77.30.20/24",
+                "IPv6Address": ""
+            },
+            "ee4ec0b17bce61a26df199471b6c0c2d11b4ea6bf0e51294dc83b3f5ba9e6765": {
+                "Name": "smartcampus-app2-1",
+                "EndpointID": "8fb27746191af93454def094c3eb72469d0f13e2145fefc2b2aa51213c21100d",
+                "MacAddress": "2e:07:0a:6e:9f:70",
+                "IPv4Address": "10.77.30.12/24",
+                "IPv6Address": ""
+            },
+            "f96be47409fc217e0080c49ee1509c8d6dd46daef3df69925c77361ea26b27ec": {
+                "Name": "smartcampus-proxy-1",
+                "EndpointID": "13fab98e9d2b70aa24673f0fb06b0592d68c82768c413fd0da92ae8ec07fe27e",
+                "MacAddress": "96:49:0c:03:af:e2",
+                "IPv4Address": "10.77.30.10/24",
+                "IPv6Address": ""
+            }
+        },
+        "Status": {
+            "IPAM": {
+                "Subnets": {
+                    "10.77.30.0/24": {
+                        "IPsInUse": 8,
+                        "DynamicIPsAvailable": 248
+                    }
+                }
+            }
+        }
+    }
+]

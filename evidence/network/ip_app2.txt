@@ -1,0 +1,14 @@
+### app2 — ip addr show
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host 
+       valid_lft forever preferred_lft forever
+2: eth0@if88: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default 
+    link/ether 2e:07:0a:6e:9f:70 brd ff:ff:ff:ff:ff:ff link-netnsid 0
+    inet 10.77.30.12/24 brd 10.77.30.255 scope global eth0
+       valid_lft forever preferred_lft forever
+
+### app2 — ip route
+10.77.30.0/24 dev eth0 proto kernel scope link src 10.77.30.12 

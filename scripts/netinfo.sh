@@ -18,21 +18,30 @@ log "IP planı (docker inspect)"
   echo "| Servis | Ağ | IPv4 | Ağ geçidi |"
   echo "|---|---|---|---|"
   for s in "${SERVICES[@]}"; do
-    docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{$v.IPAddress}} {{$v.Gateway}}{{"\n"}}{{end}}' \
-      "$(docker compose ps -q "$s")" | while read -r net ip gw; do
-        [[ -n $net ]] && printf '| %s | %s | %s | %s |\n' "$s" "$net" "$ip" "${gw:-— (internal)}"
-      done
+    container=$(docker compose ps -q "$s")
+    [[ -n $container ]] || die "$s konteyneri bulunamadı"
+    rows=$(docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{$v.IPAddress}} {{$v.Gateway}}{{"\n"}}{{end}}' \
+      "$container") || die "$s ağ adresleri okunamadı"
+    [[ -n $rows ]] || die "$s için ağ adresi bulunamadı"
+    while read -r net ip gw; do
+      [[ -n $net ]] || continue
+      [[ -n $ip ]] || die "$s için $net IPv4 adresi boş"
+      [[ $gw != 'invalid IP' ]] || gw='— (internal; Docker gateway yok)'
+      printf '| %s | %s | %s | %s |\n' "$s" "$net" "$ip" "${gw:-— (internal)}"
+    done <<< "$rows"
   done
 } | tee "$OUT/ip_plan.md"
 
 log "Konteyner içi ip addr / ip route"
 for s in "${SERVICES[@]}"; do
-  { echo "### $s — ip -br addr"; dx "$s" ip -br addr; echo; echo "### $s — ip route"; dx "$s" ip route; } \
-    > "$OUT/ip_$s.txt" 2>&1 || echo "uyarı: $s okunamadı"
+  { echo "### $s — ip addr show"; dx "$s" ip addr show; echo; echo "### $s — ip route"; dx "$s" ip route; } \
+    > "$OUT/ip_$s.txt" 2>&1 || die "$s için ip addr/route okunamadı ($OUT/ip_$s.txt)"
   info "$OUT/ip_$s.txt"
 done
 echo; cat "$OUT/ip_client1.txt" "$OUT/ip_proxy.txt"
 
 log "proxy ve broker IP yönlendiricisi değil"
-for s in proxy broker; do echo "$s net.ipv4.ip_forward=$(dx "$s" cat /proc/sys/net/ipv4/ip_forward)"; done \
-  | tee "$OUT/ip_forward.txt"
+for s in proxy broker; do
+  v=$(dx "$s" cat /proc/sys/net/ipv4/ip_forward) || die "$s ip_forward okunamadı"
+  echo "$s net.ipv4.ip_forward=$v"
+done | tee "$OUT/ip_forward.txt"

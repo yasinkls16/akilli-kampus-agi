@@ -3,6 +3,11 @@
 Bu depo, Bilgisayar Ağları dersi (2026-2027) proje çalışması kapsamında tek bir Linux makinesi üzerinde kurulan **Akıllı Kampüs Ağı** laboratuvar ortamını barındırır.
 
 - Mimari, ağ topolojisi, IP planı, erişim matrisi ve tasarım kararları: **[docs/architecture.md](docs/architecture.md)**
+- MQTT broker ayarları ve yerel sertifika hazırlığı: **[docs/mqtt-broker.md](docs/mqtt-broker.md)**
+- MQTT collector veri ve sağlık davranışı: **[docs/mqtt-collector.md](docs/mqtt-collector.md)**
+- MQTT sera sensörleri ve deney komutu: **[docs/mqtt-sensors.md](docs/mqtt-sensors.md)**
+- MQTT güvenlik kabul testleri: **[docs/mqtt-security-tests.md](docs/mqtt-security-tests.md)**
+- MQTT rapor Bölüm 5 taslağı ve ekip devri: **[docs/mqtt.md](docs/mqtt.md)**, **[contributions.md](contributions.md)**
 
 ## Amaç
 
@@ -37,6 +42,8 @@ Kampüs web hizmeti (Caddy ters vekil + iki web uygulaması örneği) ve IoT sen
 
 ## Hızlı Başlangıç (Görev 1 ve 2)
 
+Broker, collector ve iki sensörün tam `./scripts/up.sh` akışı Ubuntu 24.04 WSL/Docker test kopyasında doğrulandı. Gerçek kurulumda Linux dosya sistemi ve çalışan Docker motoru kullanın. Web bileşenlerini ayrıca doğrulamak için aşağıdaki **Web hizmetini bağımsız çalıştırma** bölümü kullanılabilir.
+
 ```bash
 ./scripts/up.sh                  # ilk çalıştırmada .env oluşturur ve GROUP_ID ayarlamanızı ister
 nano .env                        # GROUP_ID=g07 gibi kendi grup numaranızı yazın
@@ -46,7 +53,7 @@ nano .env                        # GROUP_ID=g07 gibi kendi grup numaranızı yaz
 ./scripts/tests/03_isolation.sh  # Görev 2 erişim yalıtımı ve ip_forward=0 testleri → evidence/tests/
 ```
 
-`scripts/up.sh` yapılandırma dosyasını (`docker compose config --quiet`) doğrular, varsa yerel hazırlık betiğini çağırır (yoksa `.env.example` dosyasından `.env` üretip `HOST_UID`/`HOST_GID` değerlerini doldurur), servisleri sağlık kontrolleri tamamlanana kadar bekleyerek başlatır ve Caddy yerel kök CA sertifikasını (yalnız sertifika) `runtime/trust/caddy-root.crt` yoluna kopyalar.
+`scripts/up.sh` önce zorunlu `setup.sh` ile yerel MQTT kimliklerini hazırlar (`.env` yoksa şablondan oluşturup `HOST_UID`/`HOST_GID` değerlerini doldurur), ardından `docker compose config --quiet` ile yapılandırmayı doğrular. Broker yapılandırması, ACL, parola veya TLS dosyaları değiştiyse çalışan broker'ı yeniden başlatır ve 8883/TCP dinleyicisini sınırlı süre bekler. Sonra tüm servislerin sağlık kontrollerini bekler. Caddy yerel kök CA sertifikasını doğrulayıp atomik olarak `runtime/trust/caddy-root.crt` yoluna aktarır; aktarım başarısızsa hata verir.
 
 Temiz kurulum doğrulaması:
 
@@ -73,7 +80,7 @@ chmod 644 runtime/trust/caddy-root.crt
 `config/caddy/Caddyfile` HTTPS bağlantısını sonlandırır ve istekleri iki `src/app/` örneğine HTTP üzerinden iletir. `/`, `/ping` ve `/health` JSON döndürür. Yanıttaki `X-Instance` başlığı isteği işleyen örneği gösterir.
 
 - **HTTPS** testi güvenilmeyen sertifikanın reddini, sertifika zincirini, alan adını, `/`, `/health` ve `/ping` için HTTP 200 yanıtlarını ve iki istemcide sırayla değişen örnekleri kontrol eder. Test sırasında portala başka istek göndermeyin.
-- **DNS** testi portal ve proxy adreslerini denetler. Uygulama adlarının backend içinde çözüldüğünü ve users ağında A kaydı dönmediğini kontrol eder. SERVFAIL, DNS sunucusunun sorguyu tamamlayamadığını gösterir, adın bulunmadığını kanıtlamaz.
+- **DNS** testi portal ve proxy adreslerini denetler. Uygulama adlarının backend içinde çözüldüğünü kontrol eder. Users ağında olumsuz sorgu zaman aşımına uğrarsa, başarılı DNS kontrollerine ek olarak app ağ üyeliğinin yokluğu ve sistem çözümleyicisinde adres çıkmaması birlikte aranır. Zaman aşımı veya SERVFAIL, NXDOMAIN olarak yorumlanmaz.
 - **Trafik** testi client1 üzerinde iki kısa kayıt üretir. `evidence/pcap/dns_*.pcap` Docker DNS sorgusunu ve yanıtını içerir. İkinci kayıtta istemcinin users arayüzündeki komşu önbelleği temizlenir. `portal_*.pcap` aynı ağdaki proxy için ARP isteğini ve yanıtını, TCP üçlü el sıkışmasını (SYN, SYN-ACK, ACK), TLS ClientHello ve ServerHello mesajlarını ve şifreli trafiği gösterir. TShark ile belirlenen paket numaraları ve test sonuçları `evidence/tests/` altında yer alır. Bu yakalama proxy ile uygulamalar arasındaki HTTP bağlantısını içermez.
 
 ## Komutlar (Görev 1–4)
@@ -91,7 +98,7 @@ chmod 644 runtime/trust/caddy-root.crt
 | `./scripts/tests/05_captures.sh` | 3 | DNS ve ARP/TCP/TLS trafiğini iki PCAP dosyasına kaydeder ve paket numaralarını doğrular |
 | `./scripts/tests/01_http_tls.sh` | 4 | Sertifika, HTTP durumu, JSON gövdesi ve iki uygulamanın sırayla yanıt verdiğini kontrol eder |
 
-## Dosya Yapısı (Bu Dalda Mevcut Dosyalar)
+## Dosya Yapısı (Mevcut Dosyalar)
 
 ```text
 compose.yaml                  servisler, üç izole ağ (users, devices, backend), hacimler ve sır tanımları
@@ -101,6 +108,9 @@ compose.browser.yaml          isteğe bağlı tarayıcı erişimi (yalnız proxy
 .gitattributes                metin ve kabuk betikleri için LF satır sonu kuralları
 README.md                     proje özeti, kurulum, komutlar ve sorun giderme
 docs/architecture.md          ağ topolojisi, IP planı, erişim matrisi ve tasarım kararları
+docs/mqtt-broker.md           MQTT 5/TLS, yerel PKI ve kullanıcı ACL tasarımı
+config/mosquitto/             TLS broker ayarı ve grup bazlı ACL şablonu
+scripts/setup.sh              yerel MQTT kimliklerini üretir ve doğrular
 config/caddy/Caddyfile        HTTPS, yerel CA, yük dağıtımı ve sağlık kontrolleri
 src/app/Dockerfile            app1 ve app2 için ortak Python imajı ve iproute2
 src/app/server.py             /, /health ve /ping yanıtları ile X-Instance başlığı
@@ -127,10 +137,12 @@ runtime/                      YEREL üretilen güven sertifikaları ve sırlar (
 Proje modülleri 5 parçalık iş bölümüyle ayrı özellik dallarında geliştirilir ve inceleme sonrası Pull Request (PR) ile `main` dalına birleştirilir:
 
 1. **Kurulum ve Ağ Yalıtımı (Görev 1–2 — main ile birleştirildi):** Docker Compose altyapısı, üç izole ağ (`users`, `devices`, `backend`), yaşam döngüsü betikleri, ağ inceleme ve erişim yalıtımı doğrulamaları, mimari dokümantasyon.
-2. **Web Hizmeti, TLS ve DNS/Trafik Analizi (Görev 3–4 — bu dal):** Ters vekil (Caddy) yapılandırması ile HTTPS sonlandırma ve yük dağıtımı, iki web uygulaması örneği (`app1`, `app2`), gömülü DNS çözümleme ve trafik yakalama (PCAP) doğrulamaları.
-3. **IoT / MQTT Güvenliği ve Yerel PKI (Görev 5 — planlanan):** Yerel CA ve sertifika/parola üretimi, Mosquitto TLS ve ACL yapılandırması, sensör ve veri toplayıcı servisleri ile erişim/güvenlik testleri.
-4. **Ağ Koşullandırma, Deneyler ve Analiz (Görev 6–8 — planlanan):** `tc netem` bozulma profilleri (P0/P1/P2), HTTP, MQTT ve servis kesintisi (failover) deneyleri ile otomatik özet ve grafik üretimi.
-5. **Raporlama, Kabul Kontrolü ve Teslim (Görev 9–10 — planlanan):** Hipotez değerlendirmesi, teknik rapor hazırlığı, uçtan uca kabul kontrolleri ve teslim paketi.
+2. **Web Hizmeti, TLS ve DNS/Trafik Analizi (Görev 3–4 — main ile birleştirildi):** Ters vekil (Caddy) yapılandırması ile HTTPS sonlandırma ve yük dağıtımı, iki web uygulaması örneği (`app1`, `app2`), gömülü DNS çözümleme ve trafik yakalama (PCAP) doğrulamaları.
+3. **IoT / MQTT Güvenliği, Sensör Senaryosu ve Hipotezler (Görev 5 ve 9 — uygulama ve canlı güvenlik testleri tamamlandı):** Yerel CA ve sertifika/parola üretimi, Mosquitto TLS ve ACL yapılandırması, sensör ve veri toplayıcı servisleri, güvenlik testleri, özgün senaryo ve iki deney öncesi hipotez. Çalışma belgeleri yerel olarak tutulur; deney sonuçları ölçülüp incelendikçe paylaşılır.
+4. **Ağ Bozulması, Deneyler ve Veri Analizi (Görev 6–7 — planlanan):** `tc netem` P0/P1/P2 profilleri, HTTP ve MQTT deney matrisleri, ham ölçümler, grafikler ve hipotez sonuçlarının yorumlanması. MQTT için 3. kişinin veri sözleşmesi kullanılır.
+5. **Sunucu Kesintisi ve Final Paketleme (Görev 8 ve 10 — planlanan):** app1 kesinti/toparlanma deneyi, final rapor, kabul kontrolü, teslim paketi ve video. Her kişi kendi rapor/video bölümünü sağlar; sonuç değerlendirmesi 3. ve 4. kişinin birlikte doğruladığı ölçümlere dayanır.
+
+Görev 5'in broker, sensör, collector ve MQTT güvenlik testleri eklenmiştir. Yalıtılmış Linux test kopyasında iki ardışık canlı MQTT kabul koşusu 22 PASS / 0 FAIL vermiştir. Seçilmiş sır denetimli loglar ve 140 satırlık temel CSV `evidence/tests/mqtt-phase5/` ve `results/raw/` altındadır. Resmî 18 koşuluk MQTT ağ bozulması deneyleri ve hipotez sonuçları Görev 7/9 analiz aşamasına bağlıdır.
 
 ## Sorun Giderme
 

@@ -1,0 +1,96 @@
+   2026-12-26T12:53:31+03:00 — log: evidence/tests/04_mqtt_20261226T125331.log
+
+== M01: iki izinli TLS yayını ve collector teslimi
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M01_sensor1
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M01_sensor2
+
+== M02: en az 65 saniyelik iki sensör temel akışı
+[PASS] M02_sender_0
+[PASS] M02_sender_1
+[PASS] M02_csv_sensor1
+[PASS] M02_csv_sensor2
+
+== M03-M08: kimlik ve TLS hata sınıfları
+{"expected": "auth-reject", "ok": true, "connect_code": 135, "puback_code": null, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M03_wrong_password
+{"expected": "auth-reject", "ok": true, "connect_code": 135, "puback_code": null, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M06_anonymous
+{"expected": "tls-chain", "ok": true, "connect_code": null, "puback_code": null, "tls_error": "chain", "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M07_wrong_CA
+{"expected": "tls-hostname", "ok": true, "connect_code": null, "puback_code": null, "tls_error": "hostname", "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M08_wrong_hostname
+
+== M04/M05/M10/M12: broker PUBACK ret kodu ve teslim yokluğu
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+{"expected": "puback-denied", "ok": true, "connect_code": 0, "puback_code": 135, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M04_sensor1_cross_write
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+{"expected": "puback-denied", "ok": true, "connect_code": 0, "puback_code": 135, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M05_collector_write
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+{"expected": "puback-denied", "ok": true, "connect_code": 0, "puback_code": 135, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M10_sensor2_cross_write
+{"expected": "puback-denied", "ok": true, "connect_code": 0, "puback_code": 135, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M12_other_group
+
+== M11: yetkisiz abonelikte mesaj teslim edilmez
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M11_no_read
+
+== M09: 1883 kapalı, 8883 açık
+[PASS] M09_port_1883_closed
+[PASS] M09_port_8883_open
+
+== M14: bozuk JSON reddi, sonraki izinli mesajın teslimi
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M14_malformed_publish
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M14_valid_after
+[PASS] M14_rejection_logged
+
+== M13: broker yeniden başlar, collector yeniden abone olur
+ Container smartcampus-broker-1 Restarting 
+ Container smartcampus-broker-1 Started 
+{"expected": "puback-ok", "ok": true, "connect_code": 0, "puback_code": 0, "tls_error": null, "transport_error": null, "suback_codes": null, "received": 0}
+[PASS] M13_reconnect
+
+== M15: ağ yalıtım regresyonu
+   2026-12-26T12:55:03+03:00 — log: evidence/tests/03_isolation_20261226T125503.log
+
+== Ön koşullar: Docker, kaynaklar, araçlar ve izinli yollar
+   $ docker info --format {{.ServerVersion}}
+29.8.2
+[PASS] Docker motoru erişilebilir
+   $ test -n 17860cdd7a851fbafdc98a9618dac828aaf536bed8f002f46789fb8dabc3a984
+[PASS] proxy çalışıyor
+   $ test -n 82eb9e457f4107eeeaf3c2c1cf3c9edfa74dc06f58bd2b49bb54a6c8fa85796e
+[PASS] app1 çalışıyor
+   $ test -n b76a299bfd48edef0ee96af65bd06c543756f9b8c0e1126b86d061ba224ba54e
+[PASS] app2 çalışıyor
+   $ test -n f2c694c1d69398cb416ffaefa435254089597bc3893572ccdd0d88df37c32b42
+[PASS] broker çalışıyor
+   $ test -n 6b7d1d17a373e6d6dd34089bb1a943a572f155e41104c9505b33177fa3e2581a
+[PASS] client1 çalışıyor
+   $ test -n 4c3c12f1cec09cc09d9af7ff5d1e858473ad235e11dce8cd0f372b94d28732dc
+[PASS] client2 çalışıyor
+   $ test -n 727bfc193cc6b6c8b7d9773f037e5d40ec01efdc9a2008946dc6be9d7f7ec818
+[PASS] sensor1 çalışıyor
+   $ test -n f66b16a89b1c378bb73429dcd2b272d0ced92369dc55cdada1bd5a4307e890cb
+[PASS] sensor2 çalışıyor
+   $ dx proxy sh -c command -v wget >/dev/null
+[PASS] proxy içinde wget mevcut
+   $ dx client1 sh -c command -v curl >/dev/null && command -v nc >/dev/null
+[PASS] client1 içinde curl ve nc mevcut
+   $ dx client2 sh -c command -v curl >/dev/null && command -v nc >/dev/null
+[PASS] client2 içinde curl ve nc mevcut
+   $ dx sensor1 sh -c command -v curl >/dev/null && command -v nc >/dev/null
+[FAIL] sensor1 içinde curl ve nc mevcut
+HATA: ön koşul başarısız; yalıtım testleri başlatılmadı
+[FAIL] M15_isolation
+
+Sonuç: 21 PASS, 1 FAIL

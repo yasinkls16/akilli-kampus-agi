@@ -1,0 +1,2 @@
+proxy net.ipv4.ip_forward=0
+broker net.ipv4.ip_forward=0

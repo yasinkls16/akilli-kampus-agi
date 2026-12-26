@@ -6,18 +6,9 @@
 # =====================================================================
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# Broker'ın açılışta okuduğu dosyalar (ACL, sertifika) değişirse çalışan broker yeniden başlatılmalı
-broker_sum() { { cat runtime/pki/acl runtime/pki/broker.crt 2>/dev/null || true; } | cksum; }
-sum_before=$(broker_sum)
-
-if [[ -f scripts/setup.sh ]]; then
-  bash scripts/setup.sh   # `bash` ile: zip'ten çıkan dosyalarda çalıştırma izni kaybolmuş olabilir
-elif [[ ! -f .env ]]; then
-  cp .env.example .env
-  sed -i "s/^HOST_UID=.*/HOST_UID=$(id -u)/; s/^HOST_GID=.*/HOST_GID=$(id -g)/" .env
-  echo ".env oluşturuldu. Lütfen .env içindeki GROUP_ID değerini (ör. g07) ayarlayıp tekrar çalıştırın."
-  exit 1
-fi
+[[ $# -eq 0 || $# -eq 1 && $1 == --browser ]] || { echo 'Kullanım: ./scripts/up.sh [--browser]' >&2; exit 2; }
+[[ -f scripts/setup.sh ]] || { echo 'HATA: scripts/setup.sh bulunamadı' >&2; exit 1; }
+bash scripts/setup.sh   # zip'te çalıştırma izni kaybolsa da çalışır
 
 . scripts/lib.sh
 require_env
@@ -26,28 +17,73 @@ FILES=(-f compose.yaml)
 [[ "${1:-}" == "--browser" ]] && FILES+=(-f compose.browser.yaml)
 
 log "Compose yapılandırma kontrolü"
-docker compose "${FILES[@]}" config --quiet && info "OK"
+docker compose "${FILES[@]}" config --quiet || die "Compose yapılandırması geçersiz"
+info "OK"
 
-log "İmajlar derleniyor ve servisler başlatılıyor"
-broker_was_running=$(docker compose ps -q --status running broker 2>/dev/null || true)
-docker compose "${FILES[@]}" up -d --build --wait --wait-timeout 180
-if [[ -n $broker_was_running && $sum_before != "$(broker_sum)" ]]; then
-  log "ACL veya broker sertifikası değişti → broker yeniden başlatılıyor"
-  docker compose restart broker
-  docker compose "${FILES[@]}" up -d --wait --wait-timeout 120
+broker_fingerprint() {
+  local file
+  for file in config/mosquitto/mosquitto.conf runtime/broker/acl runtime/broker/passwd \
+              runtime/broker/broker.crt runtime/broker/broker.key runtime/broker/ca.crt; do
+    [[ -s $file ]] || die "$file eksik veya boş"
+    sha256sum "$file"
+  done | sha256sum | awk '{print $1}'
+}
+
+current=$(broker_fingerprint) || die "broker dosyaları okunamadı"
+applied_file=runtime/broker-applied.sha256
+applied=
+[[ ! -f $applied_file ]] || applied=$(cat "$applied_file")
+before=$(docker compose "${FILES[@]}" ps -q --status running broker) || die "broker durumu okunamadı"
+
+log "Broker başlatılıyor ve TLS dinleyicisi bekleniyor"
+docker compose "${FILES[@]}" up -d broker || die "broker başlatılamadı"
+after=$(docker compose "${FILES[@]}" ps -q --status running broker) || die "broker durumu okunamadı"
+[[ -n $after ]] || die "broker çalışmıyor"
+if [[ -n $before && $before == "$after" && $current != "$applied" ]]; then
+  log "Broker yapılandırması, ACL, parola veya TLS dosyası değişti; broker yeniden başlatılıyor"
+  docker compose "${FILES[@]}" restart broker || die "broker yeniden başlatılamadı"
 fi
+ready=0
+for _ in {1..30}; do
+  if docker compose "${FILES[@]}" exec -T broker sh -c \
+    "awk '\$2 ~ /:22B3\$/ && \$4 == \"0A\" {found=1} END {exit !found}' /proc/net/tcp /proc/net/tcp6" \
+    >/dev/null 2>&1; then
+    ready=1
+    break
+  fi
+  sleep 1
+done
+[[ $ready -eq 1 ]] || die "broker 8883/TCP dinleyicisi 30 saniyede hazır olmadı"
+tmp_state=$(mktemp runtime/.broker-applied.XXXXXX)
+printf '%s\n' "$current" > "$tmp_state"
+chmod 600 "$tmp_state"
+mv -f "$tmp_state" "$applied_file"
+
+log "İmajlar derleniyor ve tüm servislerin sağlığı bekleniyor"
+docker compose "${FILES[@]}" up -d --build --wait --wait-timeout 180 || die "servisler sağlıklı başlatılamadı"
 
 log "Caddy yerel kök CA sertifikası istemci güven klasörüne kopyalanıyor (özel anahtar KOPYALANMAZ)"
 mkdir -p runtime/trust
-for _ in $(seq 1 30); do
-  docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt runtime/trust/caddy-root.crt \
-    >/dev/null 2>&1 && break
+tmp_ca=$(mktemp runtime/trust/.caddy-root.XXXXXX)
+cleanup_ca() { [[ ! -e ${tmp_ca:-} ]] || rm -f -- "$tmp_ca"; }
+trap cleanup_ca EXIT
+copied=0
+for _ in {1..30}; do
+  : > "$tmp_ca"
+  if docker compose "${FILES[@]}" cp proxy:/data/caddy/pki/authorities/local/root.crt "$tmp_ca" \
+      >/dev/null 2>&1 && [[ -s $tmp_ca ]] &&
+      openssl x509 -in "$tmp_ca" -noout -checkend 86400 >/dev/null 2>&1; then
+    copied=1
+    break
+  fi
   sleep 1
 done
-[[ -s runtime/trust/caddy-root.crt ]] || die "Caddy kök sertifikası alınamadı (docker compose logs proxy)"
-chmod 644 runtime/trust/caddy-root.crt
+[[ $copied -eq 1 ]] || die "Caddy kök sertifikası alınamadı veya geçersiz (docker compose logs proxy)"
+chmod 644 "$tmp_ca"
+mv -f "$tmp_ca" runtime/trust/caddy-root.crt
+trap - EXIT
 openssl x509 -in runtime/trust/caddy-root.crt -noout -subject -enddate -fingerprint -sha256
 
 log "Çalışan servisler"
-docker compose ps --format 'table {{.Service}}\t{{.Status}}'
+docker compose "${FILES[@]}" ps --format 'table {{.Service}}\t{{.Status}}'
 info "Doğrulama: ./scripts/versions.sh && ./scripts/netinfo.sh && ./scripts/tests/03_isolation.sh"

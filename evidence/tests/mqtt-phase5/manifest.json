@@ -1,0 +1,66 @@
+{
+  "environment": "Ubuntu 24.04 WSL filesystem, Docker Desktop Linux engine",
+  "date": "2026-12-26",
+  "source_commit": "c89b6c2",
+  "docker_engine": "29.8.2",
+  "compose": "5.5.1",
+  "mosquitto_image": "eclipse-mosquitto:2.0.20",
+  "paho_mqtt": "2.1.0",
+  "iot_image_id": "sha256:b4112a346aa295f7b28c681d9a21628cc3537ff28dc0450940d0094f51b18525",
+  "successful_runs": [
+    "04_mqtt_20261226T125948.log",
+    "04_mqtt_20261226T130206.log"
+  ],
+  "baseline_csv": {
+    "path": "results/raw/mqtt_phase5_baseline.csv",
+    "rows": 140,
+    "sha256": "a5a03643138444401cf02c40e92faaf51972074efda869f5ebf29dd491382ca6"
+  },
+  "files": [
+    {
+      "name": "01_http_tls_20261226T130429.log",
+      "sha256": "d995d0284eb048e59fb26c071651a1c56fe32b1f28543f34f70a41cd1594b736",
+      "bytes": 2848
+    },
+    {
+      "name": "02_dns_20261226T131505.log",
+      "sha256": "0fce0b8316c9a5555dcfa0ff31b79c2484e7e4ed934197bfc8e39d54477f4d28",
+      "bytes": 2116
+    },
+    {
+      "name": "03_isolation_20261226T130339.log",
+      "sha256": "a60f00baa647caf7a71344579a9bfa4b8cc4523c364a763afc24fc515621e892",
+      "bytes": 4597
+    },
+    {
+      "name": "04_mqtt_20261226T125331.log",
+      "sha256": "324ba8e507d928ed16166ea71b5f0f3ac38ff0848c772a3b322434f530c73875",
+      "bytes": 5938
+    },
+    {
+      "name": "04_mqtt_20261226T125650.log",
+      "sha256": "38af8d98015de7cae259e70fc5d31de710f6be4391944dfb2ec35e3c5e0ebcab",
+      "bytes": 8951
+    },
+    {
+      "name": "04_mqtt_20261226T125948.log",
+      "sha256": "4b158641a1ffcd6c1d22bc8b45b2a049e549f7ccda547bbd7e7660a7ccfe63ae",
+      "bytes": 8951
+    },
+    {
+      "name": "04_mqtt_20261226T130206.log",
+      "sha256": "3387d2af48194a89e91a06d62c72aa16e41b13b7a510e49ac18c7df3a15a2716",
+      "bytes": 8951
+    },
+    {
+      "name": "mqtt-test-20261226T100206-19376_sensor1.jsonl",
+      "sha256": "49091065711a9eeb1712dcfa8d6794906c27ec4b506377c3a12c470c6e935b6f",
+      "bytes": 21894
+    },
+    {
+      "name": "mqtt-test-20261226T100206-19376_sensor2.jsonl",
+      "sha256": "4093b05d4e76201c77e3e3cdbcf77c6e94c4d0f835c083c5f68f63c9a832a125",
+      "bytes": 21878
+    }
+  ]
+}

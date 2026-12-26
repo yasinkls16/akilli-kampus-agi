@@ -1,0 +1,10 @@
+# setup.sh yalnız doğrulanmış GROUP_ID değerini @GROUP_ID@ yerine koyar.
+user sensor1
+topic write campus/@GROUP_ID@/sensor1/temperature
+
+user sensor2
+topic write campus/@GROUP_ID@/sensor2/temperature
+
+user collector
+topic read campus/@GROUP_ID@/sensor1/temperature
+topic read campus/@GROUP_ID@/sensor2/temperature

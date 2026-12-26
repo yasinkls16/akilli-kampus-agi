@@ -1,0 +1,44 @@
+# Sürüm listesi — 2026-12-26T13:19:31+03:00
+
+## Ana makine
+Linux 6.6.114.1-microsoft-standard-WSL2 x86_64 GNU/Linux
+Ubuntu 24.04.5 LTS
+CPU: 32 çekirdek | RAM: 15Gi | boş disk: 954G
+
+## Docker
+Engine 29.8.2 | API 1.56 | Client 29.8.2
+Docker Compose version v5.5.1
+
+## Compose yapılandırma kontrolü
+docker compose config: OK
+
+## İmajlar (referans → yerel digest)
+caddy:2.8.4-alpine                            caddy@sha256:af32e97399febea808609119bb21544d0265c58a02836576e32a2d082c262c17
+eclipse-mosquitto:2.0.20                      eclipse-mosquitto@sha256:21421af7b32bf9ce508e9090c8eb13bb81f410ca778dc205506180a6f862d0eb
+smartcampus/app:1.0                           smartcampus/app@sha256:8220de0abd3807bc9f5001bfa29697a04f35a6fe403de5d5ffcab0e51b46ea35
+smartcampus/client:1.0                        smartcampus/client@sha256:c026a86e9a4ca74d2b51fe0e697f7e3c2aca47207a1e5c4f9d3bf604bc5b8e5e
+smartcampus/iot:1.0                           smartcampus/iot@sha256:b4112a346aa295f7b28c681d9a21628cc3537ff28dc0450940d0094f51b18525
+
+## Konteyner içi araçlar
+v2.8.4 h1:q3pe0wpBj1OcHFZ3n/1nl4V4bxBrYoSoab7rL9BMYNk=
+mosquitto version 2.0.20
+Python 3.12.7
+paho-mqtt 2.1.0 | OpenSSL 3.0.15 3 Sep 2024
+curl 7.88.1 (x86_64-pc-linux-gnu) libcurl/7.88.1 OpenSSL/3.0.22 zlib/1.2.13 brotli/1.0.9 zstd/1.5.4 libidn2/2.3.3 libpsl/0.21.2 (+libidn2/2.3.3) libssh2/1.10.0 nghttp2/1.52.0 librtmp/2.3 OpenLDAP/2.5.13
+DiG 9.18.49-1~deb12u3-Debian
+tcpdump version 4.99.3
+Running as user "root" and group "root". This could be dangerous.
+OpenSSL 3.0.22 25 Aug 2026 (Library: OpenSSL 3.0.22 25 Aug 2026)
+tc utility, iproute2-6.1.0, libbpf 1.1.2
+
+## Çalışan servisler
+SERVICE     IMAGE                      STATUS
+app1        smartcampus/app:1.0        Up 6 minutes (healthy)
+app2        smartcampus/app:1.0        Up 6 minutes (healthy)
+broker      eclipse-mosquitto:2.0.20   Up 6 minutes
+client1     smartcampus/client:1.0     Up 6 minutes
+client2     smartcampus/client:1.0     Up 6 minutes
+collector   smartcampus/iot:1.0        Up 6 minutes (healthy)
+proxy       caddy:2.8.4-alpine         Up 6 minutes (healthy)
+sensor1     smartcampus/iot:1.0        Up 6 minutes
+sensor2     smartcampus/iot:1.0        Up 6 minutes

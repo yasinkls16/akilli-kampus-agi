@@ -4,3 +4,6 @@
 *.png binary
 *.pdf binary
 *.zip binary
+# Araçların ham ağ ve test çıktılarındaki sondaki boşluklar kanıtın parçasıdır.
+evidence/network/*.txt whitespace=-blank-at-eol,-blank-at-eof
+evidence/tests/mqtt-phase5/*.log whitespace=-blank-at-eol
