@@ -5,3 +5,9 @@ runtime/
 evidence/pcap/*.keylog
 __pycache__/
 *.pyc
+
+# Görev 5/9 yerel çalışma belgeleri — bu repoya yüklenmez.
+/docs/hipotezler.md
+/docs/kisi-3-inceleme-ve-uygulama-plani.md
+/docs/mqtt-veri-sozlesmesi.md
+/docs/sensor-senaryosu.md
