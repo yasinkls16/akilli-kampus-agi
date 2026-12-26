@@ -37,6 +37,8 @@ Kampüs web hizmeti (Caddy ters vekil + iki web uygulaması örneği) ve IoT sen
 
 ## Hızlı Başlangıç (Görev 1 ve 2)
 
+MQTT uygulaması henüz geliştirme aşamasındadır. Aşağıdaki genel `./scripts/up.sh` akışı tam proje için ancak broker, sensör ve collector kaynakları eklendikten sonra çalışacaktır. Mevcut web bileşenlerini şimdi doğrulamak için aşağıdaki **Web hizmetini bağımsız çalıştırma** bölümünü kullanın.
+
 ```bash
 ./scripts/up.sh                  # ilk çalıştırmada .env oluşturur ve GROUP_ID ayarlamanızı ister
 nano .env                        # GROUP_ID=g07 gibi kendi grup numaranızı yazın
@@ -91,7 +93,7 @@ chmod 644 runtime/trust/caddy-root.crt
 | `./scripts/tests/05_captures.sh` | 3 | DNS ve ARP/TCP/TLS trafiğini iki PCAP dosyasına kaydeder ve paket numaralarını doğrular |
 | `./scripts/tests/01_http_tls.sh` | 4 | Sertifika, HTTP durumu, JSON gövdesi ve iki uygulamanın sırayla yanıt verdiğini kontrol eder |
 
-## Dosya Yapısı (Bu Dalda Mevcut Dosyalar)
+## Dosya Yapısı (Mevcut Dosyalar)
 
 ```text
 compose.yaml                  servisler, üç izole ağ (users, devices, backend), hacimler ve sır tanımları
@@ -101,6 +103,10 @@ compose.browser.yaml          isteğe bağlı tarayıcı erişimi (yalnız proxy
 .gitattributes                metin ve kabuk betikleri için LF satır sonu kuralları
 README.md                     proje özeti, kurulum, komutlar ve sorun giderme
 docs/architecture.md          ağ topolojisi, IP planı, erişim matrisi ve tasarım kararları
+docs/kisi-3-inceleme-ve-uygulama-plani.md  Görev 5/9 gereksinim incelemesi ve fazlar
+docs/hipotezler.md           MQTT deneyleri öncesi iki ölçülebilir hipotez
+docs/sensor-senaryosu.md     Sera modelinin dağılımı ve iki sensörün farkı
+docs/mqtt-veri-sozlesmesi.md MQTT payload, CSV ve deney arayüzü sözleşmesi
 config/caddy/Caddyfile        HTTPS, yerel CA, yük dağıtımı ve sağlık kontrolleri
 src/app/Dockerfile            app1 ve app2 için ortak Python imajı ve iproute2
 src/app/server.py             /, /health ve /ping yanıtları ile X-Instance başlığı
@@ -127,10 +133,12 @@ runtime/                      YEREL üretilen güven sertifikaları ve sırlar (
 Proje modülleri 5 parçalık iş bölümüyle ayrı özellik dallarında geliştirilir ve inceleme sonrası Pull Request (PR) ile `main` dalına birleştirilir:
 
 1. **Kurulum ve Ağ Yalıtımı (Görev 1–2 — main ile birleştirildi):** Docker Compose altyapısı, üç izole ağ (`users`, `devices`, `backend`), yaşam döngüsü betikleri, ağ inceleme ve erişim yalıtımı doğrulamaları, mimari dokümantasyon.
-2. **Web Hizmeti, TLS ve DNS/Trafik Analizi (Görev 3–4 — bu dal):** Ters vekil (Caddy) yapılandırması ile HTTPS sonlandırma ve yük dağıtımı, iki web uygulaması örneği (`app1`, `app2`), gömülü DNS çözümleme ve trafik yakalama (PCAP) doğrulamaları.
-3. **IoT / MQTT Güvenliği ve Yerel PKI (Görev 5 — planlanan):** Yerel CA ve sertifika/parola üretimi, Mosquitto TLS ve ACL yapılandırması, sensör ve veri toplayıcı servisleri ile erişim/güvenlik testleri.
-4. **Ağ Koşullandırma, Deneyler ve Analiz (Görev 6–8 — planlanan):** `tc netem` bozulma profilleri (P0/P1/P2), HTTP, MQTT ve servis kesintisi (failover) deneyleri ile otomatik özet ve grafik üretimi.
-5. **Raporlama, Kabul Kontrolü ve Teslim (Görev 9–10 — planlanan):** Hipotez değerlendirmesi, teknik rapor hazırlığı, uçtan uca kabul kontrolleri ve teslim paketi.
+2. **Web Hizmeti, TLS ve DNS/Trafik Analizi (Görev 3–4 — main ile birleştirildi):** Ters vekil (Caddy) yapılandırması ile HTTPS sonlandırma ve yük dağıtımı, iki web uygulaması örneği (`app1`, `app2`), gömülü DNS çözümleme ve trafik yakalama (PCAP) doğrulamaları.
+3. **IoT / MQTT Güvenliği, Sensör Senaryosu ve Hipotezler (Görev 5 ve 9 — geliştirme aşamasında):** Yerel CA ve sertifika/parola üretimi, Mosquitto TLS ve ACL yapılandırması, sensör ve veri toplayıcı servisleri, güvenlik testleri, özgün senaryo ve iki deney öncesi hipotez. Uygulama incelemesi: [3. kişi çalışma planı](docs/kisi-3-inceleme-ve-uygulama-plani.md). Ön kayıtlar: [hipotezler](docs/hipotezler.md), [sensör senaryosu](docs/sensor-senaryosu.md), [MQTT veri sözleşmesi](docs/mqtt-veri-sozlesmesi.md).
+4. **Ağ Bozulması, Deneyler ve Veri Analizi (Görev 6–7 — planlanan):** `tc netem` P0/P1/P2 profilleri, HTTP ve MQTT deney matrisleri, ham ölçümler, grafikler ve hipotez sonuçlarının yorumlanması. MQTT için 3. kişinin veri sözleşmesi kullanılır.
+5. **Sunucu Kesintisi ve Final Paketleme (Görev 8 ve 10 — planlanan):** app1 kesinti/toparlanma deneyi, final rapor, kabul kontrolü, teslim paketi ve video. Her kişi kendi rapor/video bölümünü sağlar; sonuç değerlendirmesi 3. ve 4. kişinin birlikte doğruladığı ölçümlere dayanır.
+
+Görev 5 ve 9'un şu an yalnız tasarım/ön kayıt belgeleri mevcuttur; broker, sensör, collector, MQTT testleri ve yeni MQTT deney verileri henüz depoya eklenmemiştir. Genel `./scripts/up.sh` çağrısı tam IoT modülü gelene kadar tamamlanmış proje kabul testi olarak kullanılmamalıdır. Web bileşenlerini ayrı başlatma yolu yukarıda belgelenmiştir.
 
 ## Sorun Giderme
 
