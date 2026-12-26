@@ -4,6 +4,7 @@ Bu depo, Bilgisayar Ağları dersi (2026-2027) proje çalışması kapsamında t
 
 - Mimari, ağ topolojisi, IP planı, erişim matrisi ve tasarım kararları: **[docs/architecture.md](docs/architecture.md)**
 - MQTT broker ayarları ve yerel sertifika hazırlığı: **[docs/mqtt-broker.md](docs/mqtt-broker.md)**
+- MQTT collector veri ve sağlık davranışı: **[docs/mqtt-collector.md](docs/mqtt-collector.md)**
 
 ## Amaç
 
