@@ -32,14 +32,24 @@ pass() { printf '%s[PASS]%s %s\n' "$G1" "$X0" "$*"; PASS=$((PASS + 1)); }
 fail() { printf '%s[FAIL]%s %s\n' "$R1" "$X0" "$*"; FAIL=$((FAIL + 1)); }
 
 # expect_ok   "açıklama" komut...  → komut BAŞARILI olmalı
-# expect_fail "açıklama" komut...  → komut BAŞARISIZ olmalı (negatif test)
+# expect_fail "açıklama" beklenen_kod komut... → yalnız belirtilen kod kabul edilir.
 expect_ok() {
   local d=$1; shift; printf '   $ %s\n' "$*"
   if "$@"; then pass "$d"; else fail "$d"; fi
 }
 expect_fail() {
-  local d=$1; shift; printf '   $ %s\n' "$*"
-  if "$@"; then fail "$d — BEKLENMEDİK şekilde başarılı"; else pass "$d — beklendiği gibi başarısız/engelli"; fi
+  local d=$1 expected=$2 rc
+  shift 2
+  [[ $expected =~ ^[0-9]+$ && $expected -gt 0 && $expected -lt 126 && $# -gt 0 ]] ||
+    die "expect_fail: beklenen hata kodu (1..125) ve komut gerekli"
+  printf '   $ %s\n' "$*"
+  if "$@"; then
+    fail "$d — beklenmedik şekilde başarılı"
+  else
+    rc=$?
+    if [[ $rc -eq $expected ]]; then pass "$d — beklenen çıkış kodu: $rc"
+    else fail "$d — çıkış kodu $rc, beklenen $expected"; fi
+  fi
 }
 summary() {
   printf '\nSonuç: %s%d PASS%s, %s%d FAIL%s\n' "$G1" "$PASS" "$X0" "$R1" "$FAIL" "$X0"
