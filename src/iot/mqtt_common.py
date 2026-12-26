@@ -46,3 +46,16 @@ def connect_forever(client):
                          int(os.environ.get("MQTT_PORT", "8883")),
                          clean_start=True, properties=properties)
     client.loop_forever(retry_first_connection=True)
+
+
+def start_client(client):
+    """Start a background MQTT loop so publication times do not wait for ACKs."""
+    from paho.mqtt.properties import Properties
+    from paho.mqtt.packettypes import PacketTypes
+
+    properties = Properties(PacketTypes.CONNECT)
+    properties.SessionExpiryInterval = 0
+    client.connect_async(os.environ.get("MQTT_HOST", "broker"),
+                         int(os.environ.get("MQTT_PORT", "8883")),
+                         clean_start=True, properties=properties)
+    client.loop_start()
